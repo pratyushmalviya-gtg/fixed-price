@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FamDrops · Fixed price</title>
+<style>/* ============================================================
+   FamApp — Colors & Type Tokens
+   ============================================================
+   Pulled from the "Payment flow" Figma file + payment_compose
+   Flutter source (kryptonite/base/theme/fam_colors,fam_fonts).
+   Use the css vars in your styles; never hard-code brand hex.
+============================================================ */
+
+/* ---------- Fonts ----------
+   Metropolis = the UI workhorse (titles, body, buttons, amounts)
+   Bricolage Grotesque = display + monospace-ish numeric accents
+   Basis Grotesque Arabic Pro = used in Audit / older flows (small text)
+   We ship Bricolage from Google Fonts; the others (Metropolis,
+   Basis Grotesque, Aeonik) are commercial — substitute notes in README.
+---------------------------------------------------------------- */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap");
+
+:root {
+  /* ============ Brand ============ */
+  --fam-orange:       #FFAD00;   /* FamX wallet primary (the bird mark) */
+  --fam-orange-cta:   #FAA629;   /* Pay button / active CTA */
+  --fam-orange-soft:  #FFC979;   /* Top stop of amount gradient */
+  --fam-orange-deep:  #BD8500;   /* Glow shadow ring on amount */
+  --fam-amber-tint:   rgba(255, 215, 136, 0.09);
+  --fam-amount-grad:  linear-gradient(180deg, #FFC979 0%, #FAA629 100%);
+
+  /* ============ Surface — DARK is the default canvas ============ */
+  --surf-canvas:      #1C191D;   /* App background (radial-gradient base) */
+  --surf-canvas-2:    #3A383A;   /* Radial gradient highlight */
+  --surf-bottom:      #121212;   /* Bottom sheet / footer panel */
+  --surf-card:        #1F1F1F;   /* Mode card top stop */
+  --surf-card-2:      #0A0A0A;   /* Mode card bottom stop / keyboard */
+  --surf-elevated:    #272727;   /* Pressed / next layer up */
+  --surf-key:         #101010;   /* Number-pad key fill */
+  --surf-divider:     rgba(255,255,255,0.08);
+  --surf-stroke:      rgba(255,255,255,0.10);
+  --surf-overlay:     rgba(20,20,20,0.80);    /* Bottom sheet dim */
+
+  /* Light surface (sheet content / contrast cards) */
+  --surf-sheet:       #F5F5F5;
+  --surf-sheet-2:     #E8E8E8;
+  --surf-sheet-stroke: #FFFFFF;
+
+  /* ============ Foreground (on dark) ============ */
+  --fg-1:             #FFFFFF;   /* Primary text */
+  --fg-1-90:          rgba(255,255,255,0.90);  /* default body opacity */
+  --fg-2:             #F5F5F5;   /* Names / payee titles */
+  --fg-muted:         #666666;   /* Subtitles, hints */
+  --fg-dim:           rgba(255,255,255,0.55);
+  --fg-faint:         rgba(255,255,255,0.25);
+
+  /* Foreground (on light sheet) */
+  --fg-dark:          #181818;
+  --fg-dark-2:        #1B1B1B;
+  --fg-dark-muted:    #666666;
+
+  /* ============ Semantic ============ */
+  --green:            #0CAE45;   /* Success / verified */
+  --green-soft:       #6FCA8E;   /* Success label text */
+  --green-tint:       #0E2516;   /* "Merchant" pill bg */
+  --red:              #E5484D;   /* Errors / wrong PIN */
+  --red-tint:         #400808;   /* Error card bg */
+  --blue:             #004C8F;   /* Used by some bank gradients */
+  --purple:           #694799;   /* Cover accent disc */
+
+  /* ============ Radii ============ */
+  --r-xs:   8px;
+  --r-sm:   12px;
+  --r-md:   16px;
+  --r-lg:   24px;
+  --r-xl:   42px;
+  --r-pill: 999px;
+
+  /* ============ Spacing (4-pt grid) ============ */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-7:  28px;
+  --sp-8:  32px;
+
+  /* ============ Shadow / elevation ============ */
+  --shadow-key:      0 0 0 1px rgba(255,255,255,0.04) inset,
+                     0 2px 8px rgba(0,0,0,0.35);
+  --shadow-card:     0 4px 24px rgba(0,0,0,0.35);
+  --shadow-pop:     0 8px 38px rgba(0,0,0,0.55);
+  --shadow-cta:      0 1px 0 rgba(255,255,255,0.25) inset,
+                     0 12px 32px rgba(250,166,41,0.25);
+  --shadow-amount:   3px 3px 0 rgba(0,0,0,0.85); /* hard-drop on amount glyph */
+
+  /* ============ Type families ============ */
+  --font-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --font-ui:      "Manrope", "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono-ish:"Bricolage Grotesque", ui-monospace, monospace;
+
+  /* ============ Type ramp ============
+     The app is information-dense and money-first. The amount
+     blowout (48–80px) is the headline; everything else stays
+     compact (12–20px) so chrome doesn't compete with the rupee.
+  */
+  --t-amount:    800 48px/1.0  var(--font-display); /* "₹1,299" hero (Bricolage Grotesque, opsz 96) */
+  --t-display:   700 32px/1.05 var(--font-ui);   /* Section headers */
+  --t-h1:        700 24px/1.25 var(--font-ui);   /* Bottom-sheet titles */
+  --t-h2:        700 20px/1.3  var(--font-ui);   /* Payee name */
+  --t-h3:        700 16px/1.3  var(--font-ui);   /* CTA / card title */
+  --t-body:      500 14px/1.45 var(--font-ui);   /* Default body */
+  --t-body-bold: 700 14px/1.45 var(--font-ui);   /* Emphasis */
+  --t-sub:       500 12px/1.4  var(--font-ui);   /* Subtitles, meta */
+  --t-caption:   500 11px/1.3  var(--font-ui);
+  --t-numeric:   700 12px/1.5  var(--font-mono-ish);  /* Phone / acct masks */
+
+  --tl-tight:    -0.04em;   /* Default for Metropolis-y text */
+  --tl-display:  -0.05em;   /* Bigger heads pull tighter */
+  --tl-loose:     0.00em;
+}
+
+/* ---------- Semantic tags ---------- */
+.fam-amount {
+  font: 800 48px/1 var(--font-display);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: var(--tl-display);
+  color: var(--fg-1);
+  text-shadow: var(--shadow-amount);
+}
+.fam-h1 { font: var(--t-h1); letter-spacing: var(--tl-tight); color: var(--fg-1); }
+.fam-h2 { font: var(--t-h2); letter-spacing: var(--tl-tight); color: var(--fg-2); }
+.fam-h3 { font: var(--t-h3); letter-spacing: var(--tl-tight); color: var(--fg-1); }
+.fam-body { font: var(--t-body); letter-spacing: var(--tl-tight); color: var(--fg-1-90); }
+.fam-sub  { font: var(--t-sub);  letter-spacing: var(--tl-tight); color: var(--fg-muted); }
+.fam-cap  { font: var(--t-caption); letter-spacing: var(--tl-tight); color: var(--fg-dim); }
+
+/* ---------- Common page reset for prototypes ---------- */
+.fam-dark-canvas {
+  background:
+    radial-gradient(60% 60% at 50% 35%,
+      var(--surf-canvas-2) 0%, var(--surf-canvas) 60%);
+  color: var(--fg-1);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+</style>
+
+<style>
+body{margin:0;background:#E9E7E3}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97);opacity:.85}
+.noscroll::-webkit-scrollbar{display:none}
+@keyframes fa{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-190px) scale(1.1);opacity:0}}
+@keyframes fb{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-190px) scale(1.1);opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rollInA{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes rollInB{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes rollOutA{from{transform:none;opacity:1}to{transform:translateY(100%);opacity:0}}
+@keyframes rollOutB{from{transform:none;opacity:1}to{transform:translateY(100%);opacity:0}}
+@keyframes ringDraw{from{stroke-dashoffset:151}to{stroke-dashoffset:0}}
+@keyframes tickDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes popIn{0%{transform:scale(0) rotate(-18deg);opacity:0}60%{transform:scale(1.18) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes badgePop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes haloIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes confetti{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 70px)) rotate(var(--r)) scale(1);opacity:0}}
+@keyframes shine{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}
+.cele{position:relative;width:170px;height:170px;display:grid;place-items:center;flex:none}
+.cele .halo{position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(74,222,128,.45) 0%,rgba(74,222,128,0) 68%);animation:haloIn .6s .3s both ease-out}
+.cele .rays{position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.10) 0 8deg,transparent 8deg 24deg);-webkit-mask:radial-gradient(circle,transparent 34%,#000 36%,transparent 72%);mask:radial-gradient(circle,transparent 34%,#000 36%,transparent 72%);animation:spinSlow 14s linear infinite,haloIn .8s .35s both}
+.cele .art{position:relative;width:118px;height:118px;border-radius:30px;background:radial-gradient(circle at 50% 60%,rgba(250,166,41,.35),#141214 78%);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;overflow:hidden;animation:popIn .7s .35s both cubic-bezier(.3,1.4,.5,1)}
+.cele .art:after{content:"";position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:shine 1s 1.1s both ease-in-out}
+.cele .badge{position:absolute;right:14px;bottom:10px;width:46px;height:46px;border-radius:50%;background:#22A55B;border:3px solid #0F0E10;display:grid;place-items:center;animation:badgePop .45s 1s both cubic-bezier(.3,1.5,.5,1)}
+.cele .badge circle{stroke-dasharray:151;animation:ringDraw .5s .7s both ease-out}
+.cele .badge path{stroke-dasharray:24;animation:tickDraw .3s 1.2s both ease-out}
+.cele .conf{position:absolute;left:50%;top:50%;width:0;height:0}
+.cele .conf i{position:absolute;left:0;top:0;border-radius:2px;animation:confetti 1.5s both cubic-bezier(.15,.6,.3,1)}
+.rise1{animation:rise .5s 1.1s both ease-out}.rise2{animation:rise .5s 1.3s both ease-out}.rise3{animation:rise .5s 1.5s both ease-out}.rise4{animation:rise .5s 1.7s both ease-out}
+@keyframes twinkle{0%,100%{transform:scale(0) rotate(0);opacity:0}45%{transform:scale(1) rotate(45deg);opacity:1}70%{transform:scale(.55) rotate(90deg);opacity:.7}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes haloPulse{0%,100%{opacity:.8;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes shineLoop{0%,60%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(260%) skewX(-20deg)}}
+.cele .spk{position:absolute;opacity:0;filter:drop-shadow(0 0 4px rgba(255,236,170,.9));animation:twinkle 2.4s infinite ease-in-out}
+.cele .float{animation:floaty 3.6s 1.2s infinite ease-in-out}
+.cele .halo{animation:haloIn .6s .3s both ease-out,haloPulse 3s 1s infinite ease-in-out!important}
+.cele .art:after{animation:shineLoop 3.6s 1.1s infinite ease-in-out!important}
+@media (prefers-reduced-motion:reduce){.cele *,.rise1,.rise2,.rise3,.rise4{animation-duration:.01s!important;animation-delay:0s!important}}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.7);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+@keyframes dot{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+</style>
+
+<style>body{display:flex;justify-content:center;min-height:100vh}#root{flex:none}</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="tpl">
+
+<div style="width:430px;height:924px;box-sizing:border-box;padding:40px 20px;display:flex;gap:40px;align-items:flex-start;background:#E9E7E3;font-family:'Manrope',system-ui,sans-serif">
+
+<div class="fam-dark-canvas" style="width:390px;height:844px;flex:none;position:relative;border-radius:44px;overflow:hidden;box-shadow:0 0 0 10px #1a1a1a,0 20px 50px rgba(0,0,0,.25)">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="a-jacket" viewBox="0 0 120 120"><path d="M38 30L52 24Q60 36 68 24L82 30V104H38Z" fill="#2A2628"/><path d="M38 30L20 46L26 90L38 86Z" fill="#F5F5F5"/><path d="M82 30L100 46L94 90L82 86Z" fill="#F5F5F5"/><path d="M26 90L38 86V94L27 98Z" fill="#FAA629"/><path d="M94 90L82 86V94L93 98Z" fill="#FAA629"/><path d="M52 24Q60 36 68 24L66 21Q60 30 54 21Z" fill="#FAA629"/><path d="M60 34V104" stroke="#FAA629" stroke-width="1.5"/><path d="M38 100H82" stroke="#FAA629" stroke-width="4"/></symbol>
+<symbol id="a-pants" viewBox="0 0 120 120"><path d="M40 20H80L84 108H64L60 52L56 108H36Z" fill="#2A2628" stroke="#F5F5F5" stroke-width="1.5"/><path d="M40 34H80" stroke="#FAA629" stroke-width="3"/><rect x="42" y="60" width="8" height="12" rx="2" fill="none" stroke="#F5F5F5" stroke-width="1"/><rect x="70" y="60" width="8" height="12" rx="2" fill="none" stroke="#F5F5F5" stroke-width="1"/></symbol>
+<symbol id="a-tee" viewBox="0 0 120 120"><path d="M36 30L52 24Q60 34 68 24L84 30L102 48L92 60L84 54V102H36V54L28 60L18 48Z" fill="#E9E4DA"/><path d="M52 24Q60 34 68 24L66 22Q60 30 54 22Z" fill="#FAA629"/><path d="M44 66h32v10H44z" fill="#2A2628" opacity=".85"/></symbol>
+<symbol id="a-cap" viewBox="0 0 120 120"><path d="M24 76Q24 38 62 38Q100 38 100 76Z" fill="#2A2628"/><path d="M92 74Q116 74 116 86H86Z" fill="#FAA629"/><circle cx="62" cy="38" r="4" fill="#FAA629"/><path d="M24 76H100V82H24Z" fill="#F5F5F5"/></symbol>
+<symbol id="a-hoodie" viewBox="0 0 120 120"><path d="M38 34L50 28Q60 40 70 28L82 34L102 60L92 78L84 68V104H36V68L28 78L18 60Z" fill="#4A474A"/><path d="M46 28Q60 8 74 28Q60 38 46 28Z" fill="#2A2628"/><path d="M52 34V52M68 34V52" stroke="#FAA629" stroke-width="2" stroke-linecap="round"/><path d="M46 82H74L72 96H48Z" fill="none" stroke="#F5F5F5" stroke-width="1.5"/></symbol>
+<symbol id="a-sneaker" viewBox="0 0 120 120"><path d="M12 80Q12 62 32 60L50 52Q58 62 76 64Q100 66 108 80V90H12Z" fill="#F5F5F5"/><path d="M10 90H110V98Q110 102 106 102H14Q10 102 10 98Z" fill="#FAA629"/><path d="M40 78Q60 72 82 80" stroke="#2A2628" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 52L56 60M58 56L64 62M66 60L72 64" stroke="#2A2628" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="a-tote" viewBox="0 0 120 120"><path d="M30 46H90L96 106H24Z" fill="#E9E4DA"/><path d="M44 46Q44 18 60 18Q76 18 76 46" fill="none" stroke="#2A2628" stroke-width="4" stroke-linecap="round"/><rect x="46" y="64" width="28" height="18" rx="3" fill="#FAA629"/></symbol>
+</defs></svg>
+
+<!-- ONBOARDING -->
+<sc-if value="{{showOb}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;padding:20px 24px 28px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;justify-content:flex-end"><button onClick="{{obSkip}}" style="height:44px;padding:0 12px;border:0;background:transparent;color:var(--fg-dim);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">Skip</button></div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<sc-if value="{{ob1}}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;width:260px;height:260px;border-radius:42px;background:radial-gradient(circle at 50% 55%,rgba(250,166,41,.3),#141214 70%);border:1px solid var(--surf-stroke);display:flex;align-items:center;justify-content:center">
+<svg width="190" height="190" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-jacket" width="120" height="120"/></svg>
+<div style="position:absolute;left:16px;bottom:16px;padding:6px 14px;border-radius:999px;background:var(--fg-2);color:#101010;font:700 13px/1.3 var(--font-ui);letter-spacing:-0.03em">Only 50 made</div>
+</div>
+</sc-if>
+<sc-if value="{{ob2}}" hint-placeholder-val="{{ false }}">
+<div style="width:300px;display:flex;flex-direction:column;gap:20px;align-items:stretch">
+<div style="display:flex;justify-content:center;align-items:baseline;gap:4px;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85))"><span style="font:800 28px/1 var(--font-display);background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">{{obSym}}</span><span style="font:800 {{obPriceSize}}/1 var(--font-display);letter-spacing:-0.05em;background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">{{obPrice}}</span></div>
+<sc-if value="{{obTrack}}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;height:36px">
+<div style="position:absolute;left:0;right:0;top:15px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)"></div>
+<div style="position:absolute;left:0;width:{{obFill}};top:15px;height:6px;border-radius:3px;background:var(--fam-orange-cta)"></div>
+<div style="position:absolute;left:calc({{obFill}} - 9px);top:9px;width:18px;height:18px;border-radius:9px;background:#fff;border:3px solid var(--fam-orange-cta);box-sizing:border-box"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font:700 13px/1 var(--font-ui);letter-spacing:-0.03em;color:var(--fg-dim)"><span>₹{{startTxt}} start</span><span>₹{{floorTxt}} floor</span></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ob3}}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;width:240px;height:240px;border-radius:120px;border:6px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box">
+<svg width="240" height="240" viewBox="0 0 240 240" style="position:absolute;inset:-6px" aria-hidden="true"><circle cx="120" cy="120" r="117" fill="none" stroke="#FAA629" stroke-width="6" stroke-linecap="round" stroke-dasharray="551" stroke-dashoffset="150" transform="rotate(-90 120 120)"/></svg>
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FAA629" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+<div style="font:800 44px/1 var(--font-display);letter-spacing:-0.05em">1:00</div>
+<div style="font:500 12px/1 var(--font-ui);color:var(--fg-dim)">price locked</div>
+</div>
+</sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;text-align:center">
+<h1 style="margin:0;font:700 28px/1.15 var(--font-ui);letter-spacing:-0.05em">{{obTitle}}</h1>
+<div style="font:500 15px/1.45 var(--font-ui);letter-spacing:-0.03em;color:var(--fg-dim)">{{obSub}}</div>
+</div>
+<div style="display:flex;justify-content:center;gap:6px">
+<sc-for list="{{obDots}}" as="d" hint-placeholder-count="3"><span style="width:{{d.w}};height:6px;border-radius:3px;background:{{d.c}}"></span></sc-for>
+</div>
+<button onClick="{{obNext}}" style="height:52px;border:0;border-radius:50px;background:var(--fam-orange-cta);color:#101010;font:700 16px/1 var(--font-ui);letter-spacing:-0.04em;box-shadow:var(--shadow-cta)">{{obCta}}</button>
+</div>
+</sc-if>
+
+<!-- DROPS LIST -->
+<sc-if value="{{showDrops}}" hint-placeholder-val="{{ false }}">
+<div class="noscroll" style="position:absolute;inset:0;overflow-y:auto;padding:20px 20px 32px;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;align-items:center;gap:10px">
+<h1 style="margin:0;flex:1;min-width:0;font:700 26px/1.1 var(--font-ui);letter-spacing:-0.05em">FamDrops</h1>
+<button onClick="{{goOrders}}" style="height:44px;flex:none;padding:0 14px;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 13px/1 var(--font-ui)">My orders {{orderCount}}</button>
+<button onClick="{{replayOb}}" aria-label="How drops work" style="width:44px;height:44px;flex:none;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 16px/1 var(--font-ui)">?</button>
+</div>
+<div style="margin-top:-10px;font:500 13px/1.4 var(--font-ui);letter-spacing:-0.03em;color:var(--fg-dim)">{{homeNote}}</div>
+
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div role="status" style="margin-top:-6px;border-radius:14px;background:rgba(250,166,41,.16);border:1px solid var(--fam-orange-cta);padding:10px 14px;font:600 13px/1.4 var(--font-ui)">{{noteText}}</div></sc-if>
+
+<sc-if value="{{heldBanner}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{resumeHold}}" style="text-align:left;border-radius:18px;border:1px solid var(--fam-orange-cta);background:rgba(255,173,0,.14);color:var(--fg-1);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font:700 14px/1.3 var(--font-ui)">Finish your claim</span><span style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{heldName}} · ₹{{heldPrice}} locked</span></span>
+<span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font:800 20px/1 var(--font-display)">{{heldLeft}}</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fam-orange-soft)">Continue</span></span>
+</button>
+</sc-if>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:700 16px/1.3 var(--font-ui);letter-spacing:-0.04em">Live now</span><sc-if value="{{hasLive}}" hint-placeholder-val="{{ true }}"><span style="padding:2px 8px;border-radius:999px;background:var(--red);font:700 11px/1.5 var(--font-ui)">{{liveCount}}</span></sc-if></div>
+<sc-for list="{{liveCards}}" as="c" hint-placeholder-count="2">
+<div style="border-radius:24px;border:1px solid var(--surf-stroke);background:linear-gradient(#1F1F1F,#0A0A0A);padding:12px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;align-items:stretch">
+<div style="width:104px;height:104px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 62%,{{c.glow}},#141214 74%);display:grid;place-items:center"><svg width="78" height="78" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{c.kind}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><span style="display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--red);font:700 11px/1.3 var(--font-ui)"><span style="width:6px;height:6px;border-radius:3px;background:#fff;animation:pulse 1.2s infinite"></span>LIVE</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fg-dim)">{{c.viewers}} watching</span></div>
+<div style="font:700 16px/1.25 var(--font-ui);letter-spacing:-0.04em">{{c.name}}</div>
+<div style="display:flex;align-items:baseline;gap:6px"><span style="font:600 12px/1.2 var(--font-ui);color:var(--fg-dim)">{{c.priceLabel}}</span><span style="font:800 22px/1 var(--font-display);letter-spacing:-0.04em">₹{{c.amount}}</span></div>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="display:flex;align-items:baseline;gap:5px;min-width:0"><span style="font:800 24px/1 var(--font-display);color:{{c.leftColor}}">{{c.left}}</span><span style="font:600 12px/1.2 var(--font-ui);color:var(--fg-dim)">left</span></div>
+<button onClick="{{c.join}}" style="flex:1;height:44px;border:0;border-radius:50px;background:var(--fam-orange-cta);color:#101010;font:700 15px/1 var(--font-ui);letter-spacing:-0.04em;box-shadow:var(--shadow-cta)">Join live</button>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{noLive}}" hint-placeholder-val="{{ false }}"><div style="border-radius:16px;border:1px dashed var(--surf-stroke);padding:18px 16px;font:500 14px/1.45 var(--font-ui);color:var(--fg-dim);text-align:center">Nothing is live right now. The next drop starts {{nextStart}}.</div></sc-if>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:700 16px/1.3 var(--font-ui);letter-spacing:-0.04em">Coming up</span><span style="padding:2px 8px;border-radius:999px;background:var(--surf-card);border:1px solid var(--surf-stroke);font:700 11px/1.5 var(--font-ui)">{{soonCount}}</span></div>
+<sc-for list="{{soonCards}}" as="c" hint-placeholder-count="3">
+<div style="border-radius:20px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:12px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;align-items:center">
+<div style="width:72px;height:72px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 62%,rgba(255,255,255,.14),#141214 76%);display:grid;place-items:center"><svg width="54" height="54" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{c.kind}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<div style="font:700 15px/1.3 var(--font-ui);letter-spacing:-0.04em">{{c.name}}</div>
+<div style="font:700 13px/1.3 var(--font-ui);letter-spacing:-0.03em;color:var(--fam-orange-soft)">{{c.startText}}</div>
+<div style="font:500 12px/1.3 var(--font-ui);letter-spacing:-0.03em;color:var(--fg-dim)">{{c.line}}</div>
+</div>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{c.details}}" style="flex:1;height:44px;border-radius:50px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">See details</button>
+<button onClick="{{c.remind}}" style="flex:1;height:44px;border:0;border-radius:50px;background:{{c.remindBg}};color:{{c.remindFg}};font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">{{c.remindLabel}}</button>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:700 16px/1.3 var(--font-ui);letter-spacing:-0.04em">Missed it</span><span style="padding:2px 8px;border-radius:999px;background:var(--surf-card);border:1px solid var(--surf-stroke);font:700 11px/1.5 var(--font-ui)">{{endedCount}}</span></div>
+<sc-for list="{{endedRows}}" as="e" hint-placeholder-count="2">
+<button onClick="{{e.open}}" style="text-align:left;display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);color:var(--fg-1)">
+<div style="width:56px;height:56px;flex:none;border-radius:12px;background:#141214;display:grid;place-items:center"><svg width="40" height="40" viewBox="0 0 120 120" style="filter:grayscale(1);opacity:.6" aria-hidden="true"><use href="#a-{{e.kind}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;gap:8px"><span style="font:700 14px/1.3 var(--font-ui);letter-spacing:-0.04em">{{e.name}}</span><span style="padding:2px 7px;border-radius:999px;border:1px solid var(--red);color:var(--red);font:700 10px/1.3 var(--font-ui);letter-spacing:.04em">SOLD OUT</span></div><div style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{e.line}}</div></div>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+
+<!-- DETAIL (upcoming) -->
+<sc-if value="{{showDetail}}" hint-placeholder-val="{{ false }}">
+<div class="noscroll" style="position:absolute;inset:0;overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:20px">
+<button onClick="{{goBack}}" aria-label="Back" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);display:flex;align-items:center;justify-content:center"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/><path d="M1 7h16"/></svg></button>
+<div style="height:220px;border-radius:24px;background:radial-gradient(circle at 50% 62%,rgba(255,255,255,.14),#141214 74%);display:flex;align-items:center;justify-content:center"><svg width="170" height="170" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{detKind}}" width="120" height="120"/></svg></div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font:700 24px/1.2 var(--font-ui);letter-spacing:-0.05em">{{detName}}</h1>
+<div style="font:800 40px/1 var(--font-display);letter-spacing:-0.05em;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.85));background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent;align-self:flex-start">{{detBig}}</div>
+<div style="font:500 13px/1.4 var(--font-ui);color:var(--fg-dim)">{{detUntil}}</div>
+</div>
+<div style="border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:16px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{detailRows}}" as="r" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;font:500 14px/1.3 var(--font-ui)"><span style="color:var(--fg-dim)">{{r.k}}</span><b style="font-weight:700">{{r.v}}</b></div></sc-for>
+<div style="font:500 12px/1.45 var(--font-ui);color:var(--fg-dim)">{{detailNote}}</div>
+</div>
+<div style="flex:1"></div>
+<button onClick="{{openInfo}}" style="height:48px;border-radius:50px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">Size, material and details</button>
+<button onClick="{{detRemind}}" style="height:52px;border:0;border-radius:50px;background:{{detRemindBg}};color:{{detRemindFg}};font:700 16px/1 var(--font-ui);letter-spacing:-0.04em">{{detRemindLabel}}</button>
+</div>
+</sc-if>
+
+
+<!-- LIVE ROOM -->
+<sc-if value="{{showLive}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 62%,rgba(250,166,41,.3),#17141A 68%)">
+<div style="position:absolute;left:50%;bottom:-18px;width:300px;height:60px;margin-left:-150px;border-radius:50%;background:rgba(0,0,0,.45)"></div>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:44px"><div style="animation:bob 3.2s ease-in-out infinite"><svg width="230" height="288" viewBox="0 0 120 150" style="overflow:visible" aria-label="Host showing the drop" role="img"><circle cx="60" cy="14" r="11" fill="#4A474A"/><rect x="55" y="22" width="10" height="8" fill="#4A474A"/><path d="M34 56L52 46Q60 56 68 46L86 56V130H34Z" fill="#2E2B2E"/><g style="transform:{{hostXf}}"><use href="#a-{{curKind}}" width="120" height="120"/></g><path d="M42 126H78L80 150H40Z" fill="#1A181A"/></svg></div></div>
+<div style="position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:8px">
+<button onClick="{{goBack}}" aria-label="Back to drops" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/><path d="M1 7h16"/></svg></button>
+<div style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--red);font:700 12px/1.2 var(--font-ui)"><span style="width:7px;height:7px;border-radius:4px;background:#fff;animation:pulse 1.2s infinite"></span>LIVE</div>
+<div style="padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);font:700 12px/1.2 var(--font-ui)">{{viewersTxt}} watching</div>
+<div style="flex:1"></div>
+<button onClick="{{openInfo}}" style="height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(0,0,0,.5);color:#fff;font:700 13px/1 var(--font-ui);letter-spacing:-0.03em">Details</button>
+</div>
+<div style="position:absolute;left:12px;top:66px;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(0,0,0,.55)">
+<span style="width:28px;height:28px;border-radius:14px;background:linear-gradient(135deg,#FFC979,#FAA629);color:#101010;display:grid;place-items:center;font:800 13px/1 var(--font-ui)">{{hostI}}</span>
+<span style="font:700 12px/1.2 var(--font-ui);letter-spacing:-0.03em">{{hostName}}</span>
+</div>
+<div style="position:absolute;right:12px;bottom:12px;width:48px;height:48px">
+<sc-for list="{{slots}}" as="r" hint-placeholder-count="2"><span style="position:absolute;right:{{r.x}};bottom:50px;display:{{r.disp}};animation:{{r.anim}} 2s ease-out forwards;pointer-events:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="#FAA629" aria-hidden="true"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0112 6.5 5.5 5.5 0 0121.5 12C19 16.4 12 21 12 21z"/></svg></span></sc-for>
+<button onClick="{{react}}" aria-label="Send a heart" style="position:absolute;inset:0;border:0;border-radius:24px;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0112 6.5 5.5 5.5 0 0121.5 12C19 16.4 12 21 12 21z"/></svg></button>
+</div>
+<div role="log" aria-label="Live chat" style="position:absolute;left:12px;right:72px;bottom:64px;display:flex;flex-direction:column;gap:6px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%);mask-image:linear-gradient(to bottom,transparent,#000 30%);padding-top:28px">
+<sc-for list="{{chatRows}}" as="m" hint-placeholder-count="5"><div style="align-self:flex-start;max-width:100%;padding:5px 11px;border-radius:14px;background:{{m.bg}};font:500 12.5px/1.35 var(--font-ui);letter-spacing:-0.01em"><span style="font-weight:700;color:{{m.nameColor}}">{{m.name}}</span> <span style="color:{{m.textColor}}">{{m.text}}</span></div></sc-for>
+</div>
+<div style="position:absolute;left:12px;right:72px;bottom:12px;display:flex;gap:6px;align-items:center">
+<label for="chatin" style="position:absolute;left:-9999px">Say something</label>
+<input id="chatin" type="text" maxlength="80" placeholder="Say something…" value="{{chatDraft}}" onInput="{{chatType}}" onChange="{{chatType}}" style="flex:1;min-width:0;height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.6);color:#fff;padding:0 16px;font:500 13px/1 var(--font-ui);outline:none">
+<button onClick="{{chatSend}}" aria-label="Send message" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;background:var(--fam-orange-cta);color:#101010;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg></button>
+</div>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:50%;top:116px;transform:translateX(-50%);white-space:nowrap;padding:7px 14px;border-radius:999px;background:rgba(10,10,10,.82);border:1px solid var(--surf-stroke);font:700 12px/1.2 var(--font-ui);letter-spacing:-0.03em">{{toastText}}</div>
+</sc-if>
+</div>
+
+<div style="flex:none;background:var(--surf-bottom);border-radius:24px 24px 0 0;border-top:1px solid var(--surf-stroke);padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<div style="min-width:0;display:flex;flex-direction:column;gap:2px"><div style="font:700 15px/1.3 var(--font-ui);letter-spacing:-0.04em">{{curName}}</div><div style="font:700 12px/1.3 var(--font-ui);letter-spacing:-0.03em;color:var(--fam-orange-soft)">{{stockText}}</div></div>
+<div role="status" aria-label="{{ctrAria}}" style="flex:none;display:flex;align-items:center;gap:8px">
+<div style="display:flex;gap:3px"><sc-for list="{{ctrDigits}}" as="g" hint-placeholder-count="2"><span style="position:relative;display:block;width:24px;height:34px;overflow:hidden;border-radius:7px;background:#1B1819;border:1px solid {{ctrBorder}};box-sizing:border-box"><span style="position:absolute;inset:0;display:grid;place-items:center;font:800 22px/1 var(--font-display);color:{{ctrColor}};animation:{{g.inAnim}} 450ms ease-out">{{g.cur}}</span><span style="position:absolute;inset:0;display:grid;place-items:center;font:800 22px/1 var(--font-display);color:{{ctrColor}};opacity:{{g.outOp}};animation:{{g.outAnim}} 450ms ease-in forwards">{{g.prev}}</span></span></sc-for></div>
+<span style="font:700 12px/1.2 var(--font-ui);color:var(--fg-dim)">{{ctrLabel}}</span>
+</div>
+</div>
+<sc-if value="{{showBigPrice}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+<div style="display:flex;align-items:baseline;gap:3px;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85))"><span style="font:800 24px/1 var(--font-display);background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">₹</span><span style="font:800 56px/1 var(--font-display);letter-spacing:-0.05em;background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">{{priceTxt}}</span></div>
+</div>
+</sc-if>
+<sc-if value="{{isAuction}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="position:relative;height:18px">
+<div style="position:absolute;left:0;right:0;top:6px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0,rgba(255,255,255,.14) calc(10% - 2px),transparent calc(10% - 2px),transparent 10%)"></div>
+<div style="position:absolute;left:0;width:{{fillW}};top:6px;height:6px;border-radius:3px;background:var(--fam-orange-cta)"></div>
+<div style="position:absolute;left:{{markerLeft}};top:0;width:18px;height:18px;border-radius:9px;background:#fff;border:3px solid var(--fam-orange-cta);box-sizing:border-box"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font:700 11px/1 var(--font-ui);letter-spacing:-0.02em;color:var(--fg-dim)"><span>₹{{startTxt}} start</span><span>Floor ₹{{floorTxt}}</span></div>
+</div>
+</sc-if>
+<sc-if value="{{isFixed}}" hint-placeholder-val="{{ false }}">
+<div style="font:500 12px/1.4 var(--font-ui);color:var(--fg-dim)">Fixed price. It won't change while pieces last.</div>
+</sc-if>
+<sc-if value="{{holder}}" hint-placeholder-val="{{ false }}">
+<div style="border-radius:18px;border:1px solid var(--fam-orange-cta);background:rgba(255,173,0,.14);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px" aria-live="polite">
+<div style="display:flex;flex-direction:column;gap:3px"><span style="font:600 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{holderLabel}}</span><span style="font:800 26px/1 var(--font-display);letter-spacing:-0.04em">₹{{holdPriceTxt}}</span></div>
+<div style="text-align:right;display:flex;flex-direction:column;gap:3px"><span style="font:800 20px/1 var(--font-display)">{{holdText}}</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fg-dim)">left to pay</span></div>
+</div>
+</sc-if>
+<sc-if value="{{isBidMode}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:10px" aria-live="polite">
+<div style="flex:1;min-width:0;border-radius:16px;border:1px solid var(--surf-stroke);background:rgba(255,255,255,.04);padding:10px 12px;display:flex;flex-direction:column;gap:4px"><span style="font:600 12px/1.2 var(--font-ui);color:var(--fg-dim)">Current price</span><span style="font:800 28px/1 var(--font-display);letter-spacing:-0.04em">₹{{priceTxt}}</span><span style="font:600 11px/1.2 var(--font-ui);color:var(--fg-dim)">Updates live</span></div>
+<div style="flex:1;min-width:0;border-radius:16px;border:1.5px solid {{bidBoxBd}};background:{{bidBoxBg}};padding:10px 12px;display:flex;flex-direction:column;gap:4px"><span style="font:600 12px/1.2 var(--font-ui);color:var(--fg-dim)">{{bidBoxLabel}}</span><span style="font:800 28px/1 var(--font-display);letter-spacing:-0.04em;color:{{bidNumColor}}">₹{{bidBoxVal}}</span><span style="font:600 11px/1.2 var(--font-ui);color:{{bidColor}}">{{bidNote}}</span></div>
+</div>
+</sc-if>
+<sc-if value="{{isBid}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px">
+<button onClick="{{bidDown}}" aria-label="Lower your bid by 10 rupees" style="width:48px;height:48px;flex:none;border-radius:24px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 22px/1 var(--font-ui)">−</button>
+<label for="bidr" style="position:absolute;left:-9999px">Your bid</label>
+<input id="bidr" type="range" min="{{bidMin}}" max="{{bidMax}}" step="10" value="{{bidVal}}" onInput="{{bidSlide}}" onChange="{{bidSlide}}" style="flex:1;min-width:0;accent-color:#FAA629">
+<button onClick="{{bidUp}}" aria-label="Raise your bid by 10 rupees" style="width:48px;height:48px;flex:none;border-radius:24px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 22px/1 var(--font-ui)">+</button>
+</div>
+<sc-if value="{{bidRaise}}" hint-placeholder-val="{{ false }}"><button onClick="{{raiseBid}}" style="height:44px;border-radius:22px;border:1px solid var(--fam-orange-cta);background:transparent;color:var(--fam-orange-soft);font:700 13px/1 var(--font-ui)">{{matchLabel}}</button></sc-if>
+</sc-if>
+<button onClick="{{claim}}" disabled="{{claimDisabled}}" style="height:52px;border:0;border-radius:50px;background:{{claimBg}};color:{{claimFg}};font:700 16px/1 var(--font-ui);letter-spacing:-0.04em;box-shadow:{{claimShadow}}">{{claimLabel}}</button>
+<div style="display:flex;justify-content:center;align-items:center;gap:6px;font:500 11px/1.3 var(--font-ui);color:var(--fg-dim)"><span>{{lockCaption}}</span><span aria-hidden="true">·</span><button onClick="{{openInfo}}" style="min-height:44px;margin:-14px 0;padding:0 4px;border:0;background:transparent;color:var(--fg-1);font:700 11px/1.3 var(--font-ui);text-decoration:underline">Size chart and 7-day returns</button></div>
+</div>
+</div>
+</sc-if>
+
+<!-- SOLD OUT -->
+<sc-if value="{{showSold}}" hint-placeholder-val="{{ false }}">
+<div class="noscroll" style="position:absolute;inset:0;overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px;background:radial-gradient(circle at 50% 14%,rgba(229,72,77,.14),transparent 55%)">
+<button onClick="{{goBack}}" aria-label="Back to drops" style="width:44px;height:44px;flex:none;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);display:flex;align-items:center;justify-content:center"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/><path d="M1 7h16"/></svg></button>
+
+<div style="position:relative;flex:none;height:210px;border-radius:28px;background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.08),#141214 74%);border:1px solid var(--surf-stroke);display:grid;place-items:center;overflow:hidden">
+<svg width="132" height="132" viewBox="0 0 120 120" style="filter:grayscale(1);opacity:.4" aria-hidden="true"><use href="#a-{{soldKind}}" width="120" height="120"/></svg>
+<div style="position:absolute;left:50%;top:50%;margin:-27px 0 0 -92px;width:184px;height:54px;box-sizing:border-box;display:grid;place-items:center;border:3px solid var(--red);border-radius:10px;color:var(--red);background:rgba(15,14,16,.55);font:800 30px/1 var(--font-display);letter-spacing:.06em;transform:rotate(-8deg);animation:stamp 420ms cubic-bezier(.2,1.4,.4,1) both">SOLD OUT</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center">
+<div style="font:600 14px/1.3 var(--font-ui);letter-spacing:-0.03em;color:var(--fg-dim)">{{soldName}}</div>
+<div style="font:800 44px/1 var(--font-display);letter-spacing:-0.05em;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85));background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">Gone in {{soldIn}}</div>
+<div style="font:500 14px/1.4 var(--font-ui);color:var(--fg-dim)">All {{soldTotal}} pieces were claimed live.</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div style="border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:12px 10px;display:flex;flex-direction:column;gap:4px;text-align:center"><span style="font:800 20px/1 var(--font-display)">{{soldTotal}}</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fg-dim)">pieces</span></div>
+<div style="border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:12px 10px;display:flex;flex-direction:column;gap:4px;text-align:center"><span style="font:800 20px/1 var(--font-display)">{{soldIn}}</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fg-dim)">to sell out</span></div>
+<div style="border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:12px 10px;display:flex;flex-direction:column;gap:4px;text-align:center"><span style="font:800 14px/1.2 var(--font-display)">{{soldRange}}</span><span style="font:600 11px/1.3 var(--font-ui);color:var(--fg-dim)">paid</span></div>
+</div>
+
+<sc-if value="{{hasOtherLive}}" hint-placeholder-val="{{ false }}">
+<div style="border-radius:20px;border:1px solid var(--fam-orange-cta);background:rgba(255,173,0,.1);padding:12px;display:flex;align-items:center;gap:12px">
+<div style="width:56px;height:56px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 62%,rgba(250,166,41,.32),#141214 74%);display:grid;place-items:center"><svg width="42" height="42" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{olKind}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="display:flex;align-items:center;gap:6px;font:700 11px/1.3 var(--font-ui);color:var(--red)"><span style="width:6px;height:6px;border-radius:3px;background:var(--red);animation:pulse 1.2s infinite"></span>STILL LIVE</span><span style="font:700 14px/1.3 var(--font-ui);letter-spacing:-0.03em">{{olName}}</span><span style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{olLeft}} left</span></div>
+<button onClick="{{olJoin}}" style="height:44px;flex:none;padding:0 18px;border:0;border-radius:22px;background:var(--fam-orange-cta);color:#101010;font:700 14px/1 var(--font-ui);box-shadow:var(--shadow-cta)">Join</button>
+</div>
+</sc-if>
+
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ false }}">
+<div style="border-radius:20px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:12px;display:flex;align-items:center;gap:12px">
+<div style="width:56px;height:56px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 62%,rgba(255,255,255,.14),#141214 76%);display:grid;place-items:center"><svg width="42" height="42" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{nxKind}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:700 11px/1.3 var(--font-ui);color:var(--fg-dim);letter-spacing:.04em">NEXT DROP</span><span style="font:700 14px/1.3 var(--font-ui);letter-spacing:-0.03em">{{nxName}}</span><span style="font:700 12px/1.3 var(--font-ui);color:var(--fam-orange-soft)">{{nxStart}}</span></div>
+<button onClick="{{nxRemind}}" style="height:44px;flex:none;padding:0 16px;border-radius:22px;border:1px solid {{nxBd}};background:{{nxBg}};color:{{nxFg}};font:700 13px/1 var(--font-ui)">{{nxLabel}}</button>
+</div>
+</sc-if>
+
+<div style="flex:1"></div>
+<button onClick="{{goBack}}" style="flex:none;height:48px;border-radius:50px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">Back to drops</button>
+</div>
+</sc-if>
+
+
+<!-- CONFIRMED -->
+<sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;padding:28px 24px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;background:radial-gradient(circle at 50% 22%,rgb(30,100,45) 0%,#0F0E10 60%)">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%">
+<div class="cele" aria-hidden="true"><div class="halo"></div><div class="rays"></div><div class="conf"><i style="--x:102px;--y:-27px;--r:-286deg;width:10px;height:10px;background:#FF6B6B;animation-delay:0.56s"></i><i style="--x:157px;--y:24px;--r:-272deg;width:6px;height:10px;background:#F5F5F5;animation-delay:0.60s"></i><i style="--x:125px;--y:30px;--r:-234deg;width:6px;height:6px;background:#FFD27A;animation-delay:0.63s"></i><i style="--x:69px;--y:45px;--r:-310deg;width:10px;height:14px;background:#FFD27A;animation-delay:0.56s"></i><i style="--x:50px;--y:81px;--r:-240deg;width:6px;height:6px;background:#FF6B6B;animation-delay:0.59s"></i><i style="--x:24px;--y:82px;--r:294deg;width:10px;height:6px;background:#FFD27A;animation-delay:0.59s"></i><i style="--x:10px;--y:75px;--r:-150deg;width:6px;height:6px;background:#F5F5F5;animation-delay:0.63s"></i><i style="--x:-11px;--y:95px;--r:10deg;width:10px;height:14px;background:#4ADE80;animation-delay:0.58s"></i><i style="--x:-35px;--y:128px;--r:-53deg;width:6px;height:6px;background:#FF6B6B;animation-delay:0.61s"></i><i style="--x:-65px;--y:88px;--r:-240deg;width:10px;height:10px;background:#FF6B6B;animation-delay:0.60s"></i><i style="--x:-83px;--y:40px;--r:-320deg;width:8px;height:14px;background:#7DD3FC;animation-delay:0.56s"></i><i style="--x:-137px;--y:48px;--r:351deg;width:8px;height:14px;background:#4ADE80;animation-delay:0.62s"></i><i style="--x:-124px;--y:6px;--r:125deg;width:6px;height:14px;background:#7DD3FC;animation-delay:0.63s"></i><i style="--x:-144px;--y:6px;--r:337deg;width:10px;height:6px;background:#F5F5F5;animation-delay:0.58s"></i><i style="--x:-141px;--y:-48px;--r:3deg;width:6px;height:14px;background:#FFD27A;animation-delay:0.62s"></i><i style="--x:-95px;--y:-70px;--r:-107deg;width:8px;height:10px;background:#F5F5F5;animation-delay:0.60s"></i><i style="--x:-62px;--y:-94px;--r:202deg;width:8px;height:14px;background:#4ADE80;animation-delay:0.66s"></i><i style="--x:-73px;--y:-161px;--r:65deg;width:8px;height:6px;background:#4ADE80;animation-delay:0.63s"></i><i style="--x:-43px;--y:-119px;--r:-206deg;width:6px;height:10px;background:#FFD27A;animation-delay:0.63s"></i><i style="--x:-49px;--y:-169px;--r:-72deg;width:6px;height:14px;background:#FAA629;animation-delay:0.57s"></i><i style="--x:19px;--y:-158px;--r:347deg;width:8px;height:10px;background:#FF6B6B;animation-delay:0.66s"></i><i style="--x:61px;--y:-156px;--r:212deg;width:8px;height:6px;background:#F5F5F5;animation-delay:0.60s"></i><i style="--x:68px;--y:-129px;--r:-165deg;width:8px;height:10px;background:#FAA629;animation-delay:0.67s"></i><i style="--x:72px;--y:-87px;--r:-256deg;width:10px;height:10px;background:#FAA629;animation-delay:0.62s"></i><i style="--x:148px;--y:-95px;--r:-288deg;width:10px;height:10px;background:#FFD27A;animation-delay:0.62s"></i><i style="--x:102px;--y:-61px;--r:12deg;width:8px;height:6px;background:#F5F5F5;animation-delay:0.56s"></i></div><div class="float"><div class="art"><svg width="92" height="92" viewBox="0 0 120 120"><use href="#a-{{doneKind}}" width="120" height="120"/></svg></div></div><svg class="spk" style="left:8px;top:22px;width:14px;height:14px;animation-delay:1.2s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:150px;top:14px;width:10px;height:10px;animation-delay:1.9s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:160px;top:92px;width:16px;height:16px;animation-delay:2.5s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:2px;top:100px;width:9px;height:9px;animation-delay:1.6s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:24px;top:150px;width:12px;height:12px;animation-delay:2.2s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:126px;top:150px;width:10px;height:10px;animation-delay:3.0s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:78px;top:-2px;width:9px;height:9px;animation-delay:3.3s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><svg class="spk" style="left:100px;top:170px;width:8px;height:8px;animation-delay:1.4s" viewBox="0 0 24 24"><path d="M12 0C12.9 7 17 11.1 24 12 17 12.9 12.9 17 12 24 11.1 17 7 12.9 0 12 7 11.1 11.1 7 12 0Z" fill="#FFF3CC"/></svg><div class="badge"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/><path d="M6.5 12.5l3.5 3.5 7.5-8"/></svg></div></div>
+<h1 class="rise1" style="margin:0;font:700 26px/1.2 var(--font-ui);letter-spacing:-0.05em">This piece is yours.</h1>
+<div class="rise2" style="display:flex;align-items:baseline;gap:8px;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85));margin-top:4px"><span style="font:800 80px/1 var(--font-display);letter-spacing:-0.05em;background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">#{{edition}}</span><span style="font:800 24px/1 var(--font-display);color:var(--fg-1)">of {{total}}</span></div>
+<div class="rise2" style="font:500 13px/1.4 var(--font-ui);color:var(--fg-dim)">Your edition number. Only {{total}} exist.</div>
+<div class="rise3" style="margin-top:10px;width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:14px;display:flex;flex-direction:column;gap:10px;text-align:left">
+<div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:12px;background:#141214;display:grid;place-items:center"><svg width="36" height="36" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{doneKind}}" width="120" height="120"/></svg></div><div style="flex:1"><div style="font:700 14px/1.3 var(--font-ui)">{{doneName}}</div><div style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dim)">Size {{paidSize}} · ships within 24 hours</div></div></div>
+<div style="height:1px;background:var(--surf-divider)"></div>
+<div style="display:flex;justify-content:space-between;font:500 14px/1.3 var(--font-ui)"><span style="color:var(--fg-dim)">You paid</span><b style="font-weight:700">₹{{paidTxt}}</b></div>
+<div style="font:700 12px/1.4 var(--font-ui);color:var(--green-soft)">{{savedLine}}</div>
+<div style="font:500 12px/1.4 var(--font-ui);color:var(--fg-dim)">Arrives in 4 to 6 days · 7-day returns with free pickup</div>
+<sc-if value="{{showRange}}" hint-placeholder-val="{{ true }}"><div style="font:500 12px/1.4 var(--font-ui);color:var(--fg-dim)">{{othersLine}}</div></sc-if>
+</div>
+</div>
+<button onClick="{{share}}" style="width:100%;height:52px;border:0;border-radius:50px;background:var(--fg-2);color:#101010;font:700 16px/1 var(--font-ui);letter-spacing:-0.04em">{{shareLabel}}</button>
+<button onClick="{{goDrops}}" style="width:100%;height:48px;border-radius:50px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">Back to drops</button>
+</div>
+</sc-if>
+
+<!-- ORDERS -->
+<sc-if value="{{showOrders}}" hint-placeholder-val="{{ false }}">
+<div class="noscroll" style="position:absolute;inset:0;overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px">
+<button onClick="{{goDrops}}" aria-label="Back to drops" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);display:flex;align-items:center;justify-content:center"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/><path d="M1 7h16"/></svg></button>
+<h1 style="margin:0;font:700 24px/1.15 var(--font-ui);letter-spacing:-0.05em">My orders</h1>
+</div>
+<sc-for list="{{orderRows}}" as="o" hint-placeholder-count="2">
+<div style="border-radius:20px;border:1px solid var(--surf-stroke);background:var(--surf-card);padding:14px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;align-items:center">
+<div style="width:64px;height:64px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 60%,rgba(250,166,41,.28),#141214 75%);display:grid;place-items:center"><svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{o.g}}" width="120" height="120"/></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:700 15px/1.3 var(--font-ui);letter-spacing:-0.04em">{{o.name}}</span><span style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{o.sub}}</span></div>
+<div style="text-align:right;display:flex;flex-direction:column;gap:3px"><span style="font:800 18px/1 var(--font-display);letter-spacing:-0.04em">₹{{o.price}}</span><span style="font:500 11px/1.3 var(--font-ui);color:var(--fg-dim)">{{o.date}}</span></div>
+</div>
+<div style="display:flex;gap:4px"><sc-for list="{{o.steps}}" as="p" hint-placeholder-count="4"><span style="flex:1;height:4px;border-radius:2px;background:{{p.bg}}"></span></sc-for></div>
+<div style="display:flex;justify-content:space-between;gap:8px;font:600 12px/1.3 var(--font-ui)"><span style="color:{{o.statusColor}}">{{o.status}}</span><span style="color:var(--fg-dim)">{{o.eta}}</span></div>
+<div style="display:flex;gap:8px"><button onClick="{{o.share}}" style="flex:1;height:44px;border:0;border-radius:22px;background:var(--fg-2);color:#101010;font:700 14px/1 var(--font-ui)">Share</button><div style="flex:1;display:flex;align-items:center;justify-content:center;border-radius:22px;border:1px solid var(--surf-stroke);font:600 12px/1.3 var(--font-ui);color:var(--fg-dim);text-align:center;padding:0 8px">{{o.returnNote}}</div></div>
+</div>
+</sc-for>
+<sc-if value="{{ordersEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 0;text-align:center;font:500 14px/1.4 var(--font-ui);color:var(--fg-dim)">No orders yet. Claim a piece in a live drop.</div></sc-if>
+</div>
+</sc-if>
+
+<!-- SHARE PREVIEW -->
+<sc-if value="{{showShare}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:50;background:#0F0E10;display:flex;flex-direction:column;animation:slideUp 240ms ease-out">
+<div style="flex:none;display:flex;align-items:center;gap:12px;padding:20px 20px 8px">
+<button onClick="{{closeShare}}" aria-label="Close share preview" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+<h2 style="margin:0;font:700 20px/1.2 var(--font-ui);letter-spacing:-0.05em">How it looks when you share</h2>
+</div>
+<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;padding:8px 20px 12px;display:flex;flex-direction:column;gap:14px;align-items:stretch">
+<div style="display:flex;padding:4px;border-radius:999px;background:var(--surf-card);border:1px solid var(--surf-stroke);align-self:center">
+<button onClick="{{tabStory}}" aria-pressed="{{storyTab}}" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:{{storyBg}};color:{{storyFg}};font:700 13px/1 var(--font-ui)">Story</button>
+<button onClick="{{tabMsg}}" aria-pressed="{{msgTab}}" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:{{msgBg}};color:{{msgFg}};font:700 13px/1 var(--font-ui)">Message</button>
+</div>
+<sc-if value="{{storyTab}}" hint-placeholder-val="{{ true }}">
+<div style="align-self:center;width:216px;height:384px;border-radius:24px;overflow:hidden;position:relative;background:linear-gradient(170deg,#2B2024 0%,#141214 55%,#0A0A0A 100%);border:1px solid var(--surf-stroke);box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;padding:16px 14px;box-sizing:border-box;text-align:center">
+<div style="font:700 10px/1 var(--font-ui);letter-spacing:.08em;color:var(--fam-orange-soft)">LIVE DROP · ON FAM</div>
+<div style="flex:1;width:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%,rgba(250,166,41,.35),transparent 68%)"><svg width="140" height="140" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{sh.g}}" width="120" height="120"/></svg></div>
+<div style="display:flex;align-items:baseline;gap:4px;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.85))"><span style="font:800 44px/1 var(--font-display);letter-spacing:-0.05em;background:var(--fam-amount-grad);-webkit-background-clip:text;background-clip:text;color:transparent">#{{sh.edition}}</span><span style="font:800 16px/1 var(--font-display)">of {{sh.total}}</span></div>
+<div style="margin-top:6px;font:700 13px/1.25 var(--font-ui);letter-spacing:-0.03em">{{sh.name}}</div>
+<div style="margin-top:4px;font:600 12px/1.3 var(--font-ui);color:var(--fg-dim)">{{sh.priceLine}}</div>
+<div style="margin-top:12px;width:100%;height:34px;border-radius:17px;background:var(--fam-orange-cta);color:#101010;display:grid;place-items:center;font:700 12px/1 var(--font-ui)">Next drop {{sh.nextDrop}}</div>
+</div>
+<div style="align-self:center;font:500 12px/1.4 var(--font-ui);color:var(--fg-dim);text-align:center">Posts to Instagram and WhatsApp stories as this card.</div>
+</sc-if>
+<sc-if value="{{msgTab}}" hint-placeholder-val="{{ false }}">
+<div style="border-radius:20px;background:#0B141A;border:1px solid var(--surf-stroke);padding:16px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+<div style="max-width:272px;border-radius:14px 14px 4px 14px;background:#005C4B;padding:5px;display:flex;flex-direction:column;gap:6px">
+<div style="border-radius:10px;overflow:hidden;background:rgba(0,0,0,.28)">
+<div style="height:120px;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(250,166,41,.35),#141214 75%)"><svg width="96" height="96" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{sh.g}}" width="120" height="120"/></svg></div>
+<div style="padding:8px 10px;display:flex;flex-direction:column;gap:2px;text-align:left"><span style="font:700 13px/1.3 var(--font-ui)">{{sh.linkTitle}}</span><span style="font:500 12px/1.35 var(--font-ui);color:rgba(255,255,255,.75)">{{sh.linkDesc}}</span><span style="font:500 11px/1.3 var(--font-ui);color:rgba(255,255,255,.55)">fam.app/drops</span></div>
+</div>
+<div style="padding:2px 6px 0;font:400 14px/1.4 var(--font-ui);text-align:left">{{sh.msg}}</div>
+<div style="padding:0 6px 2px;font:400 10px/1 var(--font-ui);color:rgba(255,255,255,.6);text-align:right">{{sh.time}} ✓✓</div>
+</div>
+</div>
+<div style="font:500 12px/1.4 var(--font-ui);color:var(--fg-dim);text-align:center">Shown as it appears in a WhatsApp chat.</div>
+</sc-if>
+<button onClick="{{togglePrice}}" aria-pressed="{{sharePriceOn}}" style="align-self:center;height:44px;padding:0 18px;border-radius:22px;border:1px solid {{priceBd}};background:{{priceBg}};color:{{priceFg}};font:700 13px/1 var(--font-ui)">{{pricePill}}</button>
+</div>
+<div style="flex:none;padding:12px 20px 22px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--surf-stroke);background:var(--surf-bottom)">
+<button onClick="{{doShare}}" style="height:52px;border:0;border-radius:50px;background:var(--fam-orange-cta);color:#101010;font:700 16px/1 var(--font-ui);letter-spacing:-0.04em;box-shadow:var(--shadow-cta)">{{shareBtn}}</button>
+<button onClick="{{copyLink}}" style="height:48px;border-radius:50px;border:1px solid var(--surf-stroke);background:transparent;color:var(--fg-1);font:700 14px/1 var(--font-ui)">{{copyLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+<!-- SHEETS -->
+<sc-if value="{{showSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--surf-overlay);display:flex;flex-direction:column;justify-content:flex-end">
+<div style="background:var(--surf-sheet);color:var(--fg-dark);border-radius:42px 42px 0 0;border:2px solid #fff;border-bottom:0;padding:24px 20px 24px;display:flex;flex-direction:column;gap:16px;animation:slideUp 240ms ease-out">
+
+<sc-if value="{{sheetSize}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font:700 22px/1.2 var(--font-ui);letter-spacing:-0.05em">Pick your size</h2><button onClick="{{releaseHold}}" aria-label="Release this piece" style="width:44px;height:44px;border-radius:22px;border:0;background:var(--surf-sheet-2);color:var(--fg-dark);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div style="border-radius:16px;background:#181818;color:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:700 14px/1.3 var(--font-ui)">{{lockTitle}}</span><span style="font:800 16px/1 var(--font-display)">{{holdText}}</span></div>
+<div style="height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden"><div style="height:100%;width:{{holdPct}};background:var(--fam-orange-cta)"></div></div>
+<div style="font:500 12px/1.4 var(--font-ui);color:rgba(255,255,255,.7)">{{lockNote}}</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat({{sizeGridCols}},minmax(0,1fr));gap:8px">
+<sc-for list="{{sizeOpts}}" as="z" hint-placeholder-count="4"><button onClick="{{z.pick}}" disabled="{{z.off}}" style="height:64px;border-radius:16px;border:2px solid {{z.border}};background:{{z.bg}};color:{{z.fg}};opacity:{{z.op}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px"><span style="font:800 18px/1 var(--font-ui)">{{z.label}}</span><span style="font:600 11px/1 var(--font-ui)">{{z.note}}</span></button></sc-for>
+</div>
+<div style="font:500 12px/1.4 var(--font-ui);color:var(--fg-dark-muted);margin-top:-4px">Your size is reserved the moment you pick it.</div>
+<button onClick="{{sizeNext}}" disabled="{{sizeNextOff}}" style="height:52px;border:0;border-radius:50px;background:{{sizeNextBg}};color:{{sizeNextFg}};font:700 16px/1 var(--font-ui);letter-spacing:-0.04em">Continue</button>
+</sc-if>
+
+<sc-if value="{{sheetPay}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font:700 22px/1.2 var(--font-ui);letter-spacing:-0.05em">Review and pay</h2><button onClick="{{releaseHold}}" aria-label="Release this piece" style="width:44px;height:44px;border-radius:22px;border:0;background:var(--surf-sheet-2);color:var(--fg-dark);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<sc-if value="{{payFailed}}" hint-placeholder-val="{{ false }}"><div style="border-radius:16px;background:#FFE3E3;color:#8A1C1C;padding:12px 14px;font:700 13px/1.4 var(--font-ui)">We've hit a bump. Payment didn't go through. Your piece is still held, so try again.</div></sc-if>
+<div style="display:flex;align-items:center;gap:12px"><div style="width:56px;height:56px;border-radius:14px;background:#181818;display:grid;place-items:center"><svg width="42" height="42" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-{{curKind}}" width="120" height="120"/></svg></div><div style="flex:1"><div style="font:700 15px/1.3 var(--font-ui);letter-spacing:-0.03em">{{curName}}</div><div style="font:500 13px/1.3 var(--font-ui);color:var(--fg-dark-muted)">Size {{size}} · held {{holdText}}</div></div></div>
+<div style="display:flex;flex-direction:column;gap:8px;font:500 14px/1.3 var(--font-ui)">
+<div style="display:flex;justify-content:space-between"><span style="color:var(--fg-dark-muted)">{{priceRowLabel}}</span><span>₹{{holdPriceTxt}}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--fg-dark-muted)">Delivery</span><span style="color:#0A7A31;font-weight:700">Free</span></div>
+</div>
+<div style="border-radius:16px;background:linear-gradient(#1F1F1F,#0A0A0A);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px">
+<span style="width:32px;height:32px;border-radius:16px;background:var(--fam-orange);display:grid;place-items:center;font:800 14px/1 var(--font-ui);color:#101010">F</span>
+<div style="flex:1"><div style="font:700 14px/1.3 var(--font-ui)">From FamX wallet</div><div style="font:500 12px/1.3 var(--font-ui);color:rgba(255,255,255,.6)">Balance : ₹2,026</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="font:600 13px/1.3 var(--font-ui);color:var(--fg-dark-muted)">Deliver to</div>
+<sc-for list="{{addrOpts}}" as="a" hint-placeholder-count="2"><button onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid {{a.bd}};background:transparent;color:var(--fg-dark);display:flex;align-items:center;gap:10px;text-align:left;font:700 13px/1.3 var(--font-ui)"><span style="width:16px;height:16px;flex:none;border-radius:8px;border:2px solid {{a.bd}};background:{{a.fill}};box-sizing:border-box"></span>{{a.text}}</button></sc-for></div>
+<button onClick="{{payNow}}" disabled="{{payBusy}}" style="height:52px;border:0;border-radius:50px;background:{{payBg}};color:#101010;font:700 16px/1 var(--font-ui);letter-spacing:-0.04em;display:grid;place-items:center">
+<sc-if value="{{payBusy}}" hint-placeholder-val="{{ false }}"><span style="display:flex;gap:4px"><span style="width:7px;height:7px;border-radius:4px;background:#fff;animation:dot 1s infinite"></span><span style="width:7px;height:7px;border-radius:4px;background:#fff;animation:dot 1s .15s infinite"></span><span style="width:7px;height:7px;border-radius:4px;background:#fff;animation:dot 1s .3s infinite"></span></span></sc-if>
+<sc-if value="{{payIdle}}" hint-placeholder-val="{{ true }}"><span>{{payLabel}}</span></sc-if>
+</button>
+</sc-if>
+
+<sc-if value="{{sheetInfo}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px"><h2 style="margin:0;font:700 22px/1.2 var(--font-ui);letter-spacing:-0.05em">{{prod.name}}</h2><span style="font:500 12px/1.3 var(--font-ui);color:var(--fg-dark-muted)">{{prod.tag}}</span></div><button onClick="{{closeSheet}}" aria-label="Close details" style="width:44px;height:44px;border-radius:22px;border:0;background:var(--surf-sheet-2);color:var(--fg-dark);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="noscroll" style="max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;font:500 14px/1.45 var(--font-ui)">
+<div style="color:var(--fg-dark-muted)">{{prod.about}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{prod.facts}}" as="f" hint-placeholder-count="3"><span style="padding:6px 12px;border-radius:999px;background:var(--surf-sheet-2);font:700 12px/1.2 var(--font-ui)">{{f}}</span></sc-for></div>
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-weight:700">Size chart</span>
+<span style="display:flex;padding:3px;border-radius:999px;background:var(--surf-sheet-2)"><button onClick="{{unitIn}}" aria-pressed="{{inOn}}" style="min-height:32px;padding:0 12px;border:0;border-radius:999px;background:{{inBg}};color:{{inFg}};font:700 12px/1 var(--font-ui)">in</button><button onClick="{{unitCm}}" aria-pressed="{{cmOn}}" style="min-height:32px;padding:0 12px;border:0;border-radius:999px;background:{{cmBg}};color:{{cmFg}};font:700 12px/1 var(--font-ui)">cm</button></span></div>
+<div style="display:grid;grid-template-columns:repeat({{sizeCols}},minmax(0,1fr));gap:4px;text-align:center;font:700 12px/1 var(--font-ui);color:var(--fg-dark-muted)"><sc-for list="{{sizeHead}}" as="h" hint-placeholder-count="5"><span style="padding:4px 0">{{h}}</span></sc-for></div>
+<sc-for list="{{sizeRows}}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:repeat({{sizeCols}},minmax(0,1fr));gap:4px;text-align:center;font:700 13px/1 var(--font-ui);margin-top:4px"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5"><span style="padding:9px 0;border-radius:10px;background:var(--surf-sheet-2)">{{c}}</span></sc-for></div></sc-for>
+<div style="margin-top:8px;color:var(--fg-dark-muted);font-size:13px">{{prod.model}}</div>
+</div>
+<sc-for list="{{prod.sections}}" as="s" hint-placeholder-count="5"><div><div style="font-weight:700">{{s.t}}</div><div style="color:var(--fg-dark-muted)">{{s.d}}</div></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{sheetExpired}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin:0;font:700 22px/1.2 var(--font-ui);letter-spacing:-0.05em">Time's up</h2>
+<div style="font:500 14px/1.45 var(--font-ui);color:var(--fg-dark-muted)">{{expiredNote}}</div>
+<button onClick="{{claim}}" style="height:52px;border:0;border-radius:50px;background:var(--fam-orange-cta);color:#101010;font:700 16px/1 var(--font-ui);letter-spacing:-0.04em">{{claimLabel}}</button>
+<button onClick="{{closeSheet}}" style="height:48px;border-radius:50px;border:1px solid #C9C9C9;background:transparent;color:var(--fg-dark);font:700 14px/1 var(--font-ui);letter-spacing:-0.04em">Back to live</button>
+</sc-if>
+
+</div>
+</div>
+</sc-if>
+
+</div>
+
+</div>
+</template>
+<script>
+const ST_H=924;
+class DCLogic{
+  constructor(p){this.props=p||{};this.state={};this._q=false}
+  setState(p){this.state=Object.assign({},this.state,typeof p==='function'?p(this.state):p);this._sched()}
+  _sched(){if(this._q)return;this._q=true;queueMicrotask(()=>{this._q=false;window.__render&&window.__render()})}
+}
+
+
+let START = 1299, FLOOR = 799, STEP = 50, FIXED = 999;
+const HOLD_SECS = 60;
+const NAMES = ['Dev', 'Ishaan', 'Meera', 'Zoya', 'Kabir', 'Ananya', 'Rohan', 'Sana'];
+const DROPS = {
+  jacket: { name: 'Rooftop Club varsity jacket', kind: 'jacket', status: 'live', start: 1299, floor: 799, fixed: 999, step: 50, ratio: 1, host: 'Riya · Rooftop Club', hostI: 'R', sizes: ['S', 'M', 'L', 'XL'], xf: 'translate(0px,22px)', glow: 'rgba(250,166,41,.32)' },
+  cap: { name: 'Overtime snapback', kind: 'cap', status: 'live', start: 799, floor: 499, fixed: 649, step: 25, ratio: 0.6, host: 'Kabir · Night Shift', hostI: 'K', sizes: ['S/M', 'L/XL'], xf: 'translate(23px,-38px) scale(0.6)', glow: 'rgba(250,166,41,.26)' },
+  pants: { name: 'Mono cargo pants', kind: 'pants', status: 'soon', start: 1499, floor: 899, fixed: 1199, step: 50, total: 30, startsIn: 7185, when: 'Today, 7:30 PM', glow: 'rgba(255,255,255,.14)' },
+  hoodie: { name: 'Studio fleece hoodie', kind: 'hoodie', status: 'soon', start: 1799, floor: 1199, fixed: 1499, step: 50, total: 40, startsIn: 72000, when: 'Tomorrow, 7:30 PM', glow: 'rgba(255,255,255,.14)' },
+  sneaker: { name: 'Court low sneakers', kind: 'sneaker', status: 'soon', start: 3499, floor: 2499, fixed: 2999, step: 100, total: 20, startsIn: 150000, when: 'Sat, 7:30 PM', glow: 'rgba(255,255,255,.14)' },
+  tee: { name: 'Acid wash tee', kind: 'tee', status: 'ended', total: 40, soldIn: '4:12', range: '₹499 to ₹799', glow: 'rgba(255,255,255,.08)' },
+  tote: { name: 'Ripstop tote', kind: 'tote', status: 'ended', total: 60, soldIn: '2:48', range: '₹299 to ₹449', glow: 'rgba(255,255,255,.08)' }
+};
+const LIVE_IDS = ['jacket', 'cap'], SOON_IDS = ['pants', 'hoodie'], ENDED_IDS = ['tee', 'tote'];
+function applyDrop(id) { const d = DROPS[id]; START = d.start; FLOOR = d.floor; STEP = d.step; FIXED = d.fixed; return d; }
+const SHIP = [
+  { t: 'Delivery', d: 'Ships within 24 hours. Arrives in 4 to 6 days. Delivery is free.' },
+  { t: 'Returns', d: "7-day returns with free pickup. Don't like it, send it back." }
+];
+const PRODUCTS = {
+  jacket: {
+    name: 'Rooftop Club varsity jacket', tag: 'Limited run of 50 · Numbered editions',
+    about: 'A boxy varsity jacket with wool-feel sleeves, a snap front and rib-knit trims. Cut slightly oversized so it layers over a hoodie.',
+    facts: ['Boxy, relaxed fit', 'Black body, off-white sleeves', 'Amber trim', 'Made in Tiruppur'],
+    head: ['Size', 'Chest', 'Length', 'Shoulder', 'Sleeve'], rows: [['S', 38, 26, 17, 24.5], ['M', 40, 27, 18, 25], ['L', 42, 28, 19, 25.5], ['XL', 44, 29, 20, 26]],
+    model: "Riya is 5'7\" (170 cm) and wears S for an oversized fit. Measurements are of the garment, in a flat lay.",
+    sections: [
+      { t: 'Material', d: 'Body: 80% cotton, 20% polyester fleece, 380 gsm. Sleeves: wool-feel acrylic blend. Lining: brushed cotton. Rib-knit collar, cuffs and hem.' },
+      { t: 'Fit tip', d: 'Between sizes? Size down for a closer fit, or stay true to size for the relaxed look in the video.' },
+      { t: 'Care', d: 'Cold machine wash, inside out. Do not tumble dry. Iron on low, away from the trim.' }
+    ].concat(SHIP)
+  },
+  cap: {
+    name: 'Overtime snapback', tag: 'Limited run of 30 · Numbered editions',
+    about: 'A structured six-panel snapback in brushed cotton twill, with a flat amber brim, an embroidered crown button and an adjustable strap.',
+    facts: ['Structured crown', 'Black, off-white band', 'Amber brim', 'Adjustable strap'],
+    head: ['Size', 'Around', 'Brim'], rows: [['S/M', 21.5, 2.8], ['L/XL', 23, 2.9]],
+    model: "Kabir is 5'11\" (180 cm) and wears L/XL. Measurements are of the cap, in a flat lay.",
+    sections: [
+      { t: 'Material', d: '100% cotton twill, 280 gsm. Moisture-wicking sweatband. Embroidered crown button.' },
+      { t: 'Fit tip', d: 'The strap fits most heads. Between sizes? Pick L/XL for a looser fit.' },
+      { t: 'Care', d: 'Spot clean with a damp cloth. Do not machine wash. Reshape the brim by hand.' }
+    ].concat(SHIP)
+  },
+  pants: {
+    name: 'Mono cargo pants', tag: 'Limited run of 30 · Numbered editions',
+    about: 'Relaxed tapered cargo pants in a heavy cotton twill, with two roomy side pockets and an adjustable hem.',
+    facts: ['Relaxed, tapered fit', 'Washed black', 'Amber waist tab', 'Made in Tiruppur'],
+    head: ['Size', 'Waist', 'Hip', 'Rise', 'Inseam'], rows: [['S', 28, 40, 11.5, 30], ['M', 30, 42, 12, 30.5], ['L', 32, 44, 12.5, 31], ['XL', 34, 46, 13, 31.5]],
+    model: "Kabir is 5'11\" (180 cm) and wears M. Measurements are of the garment, in a flat lay.",
+    sections: [
+      { t: 'Material', d: '98% cotton, 2% elastane twill, 320 gsm. Garment washed for a soft, lived-in feel. Metal snap and zip.' },
+      { t: 'Fit tip', d: 'Sits at the waist. Between sizes? Size up for a roomier leg, or size down and cinch the hem.' },
+      { t: 'Care', d: 'Cold wash with like colours. Line dry. Colour may soften with the first washes.' }
+    ].concat(SHIP)
+  },
+  hoodie: {
+    name: 'Studio fleece hoodie', tag: 'Limited run of 40 · Numbered editions',
+    about: 'A heavyweight brushed-fleece hoodie with a double-layer hood, a kangaroo pocket and amber drawcord tips. Slightly cropped and boxy.',
+    facts: ['Boxy, slightly cropped', 'Charcoal', 'Amber drawcords', 'Made in Tiruppur'],
+    head: ['Size', 'Chest', 'Length', 'Shoulder', 'Sleeve'], rows: [['S', 40, 24, 19, 23], ['M', 42, 25, 20, 23.5], ['L', 44, 26, 21, 24], ['XL', 46, 27, 22, 24.5]],
+    model: "Riya is 5'7\" (170 cm) and wears M. Measurements are of the garment, in a flat lay.",
+    sections: [
+      { t: 'Material', d: '85% cotton, 15% polyester brushed fleece, 420 gsm. Rib-knit cuffs and hem. Double-layer hood.' },
+      { t: 'Fit tip', d: 'Boxy through the body. Between sizes? Size down for a cleaner fit.' },
+      { t: 'Care', d: 'Cold machine wash, inside out. Do not tumble dry. Do not iron the print.' }
+    ].concat(SHIP)
+  },
+  sneaker: {
+    name: 'Court low sneakers', tag: 'Limited run of 20 · Numbered editions',
+    about: 'Low-top court sneakers in smooth leather with an amber cupsole and a cushioned insole. Cut true to size.',
+    facts: ['Low-top, true to size', 'Off-white leather', 'Amber cupsole', 'Numbered insole'],
+    head: ['Size', 'Foot length', 'Width'], rows: [['UK 6', 9.6, 3.7], ['UK 7', 10, 3.8], ['UK 8', 10.4, 3.9], ['UK 9', 10.8, 4]],
+    model: 'Measurements are the foot length each size is made for. Between sizes? Size up.',
+    sections: [
+      { t: 'Material', d: 'Full-grain leather upper. Cupsole in natural rubber. Textile lining and cushioned insole.' },
+      { t: 'Fit tip', d: 'True to size with a regular width. Wearing thick socks? Size up.' },
+      { t: 'Care', d: 'Wipe clean with a damp cloth. Air dry away from heat. Use a leather conditioner now and then.' }
+    ].concat(SHIP)
+  }
+};
+const CHAT_NAMES = ['aarav.k', 'meera_s', 'zoya.fits', 'dev_09', 'ishaan', 'riyaa', 'kabir.r', 'sana_m', 'tanvi', 'yash.v', 'nikhil', 'aditi_b'];
+const CHAT_BASE = ['Size M still there?', "Fit kaisa hai? 5'10 ke liye?", 'Quality looks fire 🔥', 'Turn around pls', 'Delivery Bangalore mein kitne din?', 'Return policy hai na?', 'Colour true to video?', 'Kitne pieces bache?', 'Close up dikha do', 'This is so good', 'Waiting for last pieces 👀', 'Just paid 🙌', 'Pehla drop hai mera', 'Camera zoom karo pls'];
+const CHAT_MODE = {
+  auction: ['Floor tak wait karun?', 'Wait or grab now? 😅', 'Price gir raha hai, lock kar liya', 'Itna sasta? taking it', 'Next drop mein lunga'],
+  fixed: ['Fixed price hai, grab karo', 'Ye price fair hai', 'Jaldi karo bhai stock ja raha'],
+  bid: ['Bid kitna lagaun?', 'Current price se upar daal do', 'Price badh raha hai 😬', 'Maine current price pe bid kiya', 'Pay-as-bid hai na?', 'Rate pieces ke saath badhta hai']
+};
+const ADDRS = ['Home · Koramangala, Bengaluru', 'Hostel · Powai, Mumbai'];
+function inr(n) { const s = String(Math.round(n)); return s.length > 3 ? s.slice(0, -3) + ',' + s.slice(-3) : s; }
+function mmss(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = t % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+function hms(t) { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+function startText(d, secs) { return secs <= 86400 ? 'Starts in ' + hms(secs) : 'Starts ' + d.when; }
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.logs = [];
+    this.clock = 0;
+    this.slotN = 0;
+    this.state = this.initial();
+  }
+  initial() {
+    const settings = { speed: 'normal', units: 25, demand: 'low', mode: 'fixed', others: 'B', outcome: 'success' };
+    applyDrop('jacket');
+    return Object.assign({
+      screen: 'drops', back: 'drops', ob: 0, seenOb: false, soldId: 'tee', detailId: 'pants', note: null,
+      chatDraft: '', viewers: 1240, toast: null,
+      slots: [0, 1, 2, 3, 4, 5].map(() => ({ x: '0px', disp: 'none', anim: 'fa', ttl: 0 })),
+      sheet: null, size: null, hold: null, pay: 'idle', paid: null,
+      soon: { pants: DROPS.pants.startsIn, hoodie: DROPS.hoodie.startsIn },
+      rem: { pants: false, hoodie: false }, addr: 0, shared: false,
+      orders: [{ name: 'Acid wash tee', g: 'tee', edition: 12, total: 40, price: 799, size: 'M', date: '24 Nov', status: 3, eta: 'Delivered 1 Dec', ret: 'Returns open till 8 Dec' }, { name: 'Night shift cap', g: 'cap', edition: 31, total: 60, price: 599, size: 'One size', date: '29 Nov', status: 2, eta: 'Arrives Thu 3 Dec', ret: '7-day returns after delivery' }],
+      unitCm: false, shareOpen: false, shareItem: null, shareTab: 'story', shareShowPrice: true, shareCopied: false, shareDone: false,
+      settings
+    }, this.world(settings, 'jacket'));
+  }
+  chatLine(mode) {
+    const pool = CHAT_BASE.concat(CHAT_MODE[mode] || []);
+    return { id: this.clock + '-' + Math.random(), name: CHAT_NAMES[Math.floor(Math.random() * CHAT_NAMES.length)], text: pool[Math.floor(Math.random() * pool.length)], kind: 'user' };
+  }
+  seedChat(mode) { return [this.chatLine(mode), this.chatLine(mode), this.chatLine(mode), this.chatLine(mode)]; }
+  rateFor(d, units, total) { const v = Math.round((d.floor + (d.start - d.floor) * (1 - units / (total || 1)) * 0.9) / 10) * 10; return Math.min(d.start, Math.max(d.floor, v)); }
+  goingRate(units, total) { return this.rateFor({ start: START, floor: FLOOR }, units, total); }
+  cfg(st) {
+    return { interval: 5, demand: { low: 0.1, high: 0.35 }[st.demand] };
+  }
+  dist(n, sizes) {
+    const w = sizes.length === 4 ? [0.18, 0.38, 0.32, 0.12] : sizes.map(() => 1 / sizes.length);
+    const out = {};
+    let used = 0;
+    sizes.forEach((z, i) => { const v = i === sizes.length - 1 ? n - used : Math.floor(n * w[i]); out[z] = v; used += v; });
+    return out;
+  }
+  initEngine(settings, id) {
+    const d = DROPS[id];
+    const total = Math.max(6, Math.round(settings.units * d.ratio)), claimed = Math.round(total * 0.24), units = total - claimed;
+    const auction = settings.mode === 'auction', bidMode = settings.mode === 'bid';
+    const unit = d.start > 1000 ? 10 : 5, base = Math.round((d.floor * 1.1) / 10) * 10;
+    const claims = [];
+    for (let i = 0; i < claimed; i++) claims.push(bidMode ? base + ((i * 37) % 9) * unit + Math.round(i / 3) * unit : auction ? (i < claimed * 0.4 ? d.start : i < claimed * 0.75 ? d.start - d.step : d.start - 2 * d.step) : d.fixed);
+    return {
+      bid: this.rateFor(d, units, total), bidMsg: '', chat: this.seedChat(settings.mode),
+      soldOut: false, soldAt: 0, price: auction ? d.start - 2 * d.step : d.fixed, secs: this.cfg(settings).interval,
+      units, total, claims, sizeStock: this.dist(units, d.sizes), elapsed: 250, ctr: { val: units, prev: units, n: 0 }
+    };
+  }
+  snap(e) { return { units: e.units, total: e.total, price: e.price, secs: e.secs, soldOut: e.soldOut, soldAt: e.soldAt, elapsed: e.elapsed, claims: e.claims, sizeStock: e.sizeStock, bid: e.bid }; }
+  world(settings, cur) {
+    const lv = {};
+    LIVE_IDS.forEach((id) => { if (id !== cur) lv[id] = this.snap(this.initEngine(settings, id)); });
+    return Object.assign(this.initEngine(settings, cur), { cur, lv });
+  }
+  logEvent() {}
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 1000); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  tick() {
+    this.clock++;
+    const s = this.state, u = {};
+    applyDrop(s.cur);
+    const c = this.cfg(s.settings), auction = s.settings.mode === 'auction', bidMode = s.settings.mode === 'bid';
+    const soon = {};
+    Object.keys(s.soon).forEach((k) => { soon[k] = Math.max(0, s.soon[k] - 1); });
+    u.soon = soon;
+    if (s.toast) u.toast = s.toast.ttl > 1 ? { text: s.toast.text, ttl: s.toast.ttl - 1 } : null;
+    if (s.note) u.note = s.note.ttl > 1 ? { text: s.note.text, ttl: s.note.ttl - 1 } : null;
+    if (!s.soldOut && Math.random() < 0.55) u.chat = (u.chat || s.chat).concat([this.chatLine(s.settings.mode)]).slice(-6);
+    u.slots = s.slots.map((x) => (x.ttl > 0 ? Object.assign({}, x, { ttl: x.ttl - 1, disp: x.ttl > 1 ? 'block' : 'none' }) : x));
+    let units = s.units, sizeStock = s.sizeStock, claims = s.claims, hold = s.hold, price = s.price, secs = s.secs;
+    let sheet = s.sheet, screen = s.screen, soldOut = s.soldOut, soldAt = s.soldAt, pay = s.pay;
+    u.elapsed = s.elapsed + 1;
+    if (hold && pay !== 'processing') {
+      const left = hold.left - 1;
+      if (left <= 0) {
+        units += 1; hold = null; pay = 'idle';
+        if (s.size) { sizeStock = Object.assign({}, sizeStock, { [s.size]: sizeStock[s.size] + 1 }); u.size = null; }
+        sheet = screen === 'live' ? 'expired' : null;
+      } else hold = Object.assign({}, hold, { left });
+    }
+    if (!soldOut) {
+      if (auction) { secs -= 1; if (secs <= 0) { secs = c.interval; if (price > FLOOR) price -= STEP; } }
+      const prog = auction ? (START - price) / (START - FLOOR) : 0;
+      if (units > 0 && Math.random() < c.demand * (0.6 + 0.8 * prog)) {
+        units -= 1;
+        const keys = Object.keys(sizeStock).filter((k) => sizeStock[k] > 0);
+        if (keys.length) { const k = keys[Math.floor(Math.random() * keys.length)]; sizeStock = Object.assign({}, sizeStock, { [k]: sizeStock[k] - 1 }); }
+        const bp = bidMode ? Math.round((this.goingRate(s.units, s.total) + Math.random() * 80) / 10) * 10 : price;
+        claims = claims.concat([bp]);
+        const wn = NAMES[Math.floor(Math.random() * NAMES.length)];
+        u.toast = { text: wn + (bidMode ? ' won with a bid of ₹' : ' claimed at ₹') + inr(bp), ttl: 4 };
+        u.chat = (u.chat || s.chat).concat([{ id: this.clock + '-w' + Math.random(), name: wn, text: (bidMode ? 'won with ₹' : 'claimed at ₹') + inr(bp), kind: 'sys' }]).slice(-6);
+      }
+      if (units <= 0 && !hold) {
+        soldOut = true; soldAt = s.elapsed + 1;
+        if (screen === 'live') { screen = 'sold'; u.soldId = s.cur; sheet = null; }
+      }
+    }
+    const L = units + (hold ? 1 : 0);
+    if (L !== s.ctr.val) u.ctr = { val: L, prev: s.ctr.val, n: s.ctr.n + 1 };
+    const vMax = s.settings.demand === 'high' ? 2600 : 1800;
+    u.viewers = Math.min(vMax, Math.max(900, s.viewers + Math.round(Math.random() * 26 - 12)));
+    Object.assign(u, { units, sizeStock, claims, hold, price, secs, sheet, screen, soldOut, soldAt, pay });
+    const lv = Object.assign({}, s.lv);
+    Object.keys(lv).forEach((id) => {
+      let o = lv[id];
+      if (o.soldOut) return;
+      const d = DROPS[id];
+      o = Object.assign({}, o, { elapsed: o.elapsed + 1 });
+      if (auction) { o.secs -= 1; if (o.secs <= 0) { o.secs = c.interval; if (o.price > d.floor) o.price -= d.step; } }
+      const pg = auction ? (d.start - o.price) / (d.start - d.floor) : 0;
+      if (o.units > 0 && Math.random() < c.demand * (0.6 + 0.8 * pg) * 0.8) {
+        const keys = Object.keys(o.sizeStock).filter((k) => o.sizeStock[k] > 0);
+        if (keys.length) { const k = keys[Math.floor(Math.random() * keys.length)]; o.sizeStock = Object.assign({}, o.sizeStock, { [k]: o.sizeStock[k] - 1 }); }
+        o.claims = o.claims.concat([bidMode ? this.rateFor(d, o.units, o.total) : o.price]);
+        o.units -= 1;
+      }
+      if (o.units <= 0) { o.soldOut = true; o.soldAt = o.elapsed; }
+      lv[id] = o;
+    });
+    u.lv = lv;
+    this.setState(u);
+  }
+  openShare(item) { this.setState({ shareOpen: true, shareItem: item, shareTab: 'story', shareDone: false, shareCopied: false }); }
+  placeBid() {
+    this.setState({ bidMsg: 'checking' });
+    setTimeout(() => {
+      const d = this.state;
+      applyDrop(d.cur);
+      if (d.soldOut || d.units <= 0 || d.hold) { this.setState({ bidMsg: '' }); return; }
+      const need = this.goingRate(d.units, d.total);
+      if (d.bid >= need) this.setState({ bidMsg: '', hold: { price: d.bid, left: HOLD_SECS }, units: d.units - 1, sheet: 'size', size: null, pay: 'idle' });
+      else this.setState({ bidMsg: 'moved' });
+    }, 1100);
+  }
+  setSetting(key, val) {
+    const s = this.state;
+    const settings = Object.assign({}, s.settings, { [key]: val });
+    let extra = {};
+    if (key === 'units' || key === 'mode') {
+      extra = Object.assign(this.world(settings, s.cur), { sheet: null, hold: null, pay: 'idle', size: null });
+      if (s.screen === 'sold' && DROPS[s.soldId].status === 'live') extra.screen = s.soldId === s.cur ? 'live' : 'drops';
+    }
+    this.setState(Object.assign({ settings }, extra));
+  }
+  enterLive(id, from) {
+    const c = this.state;
+    if (c.hold && c.cur !== id) { this.setState({ note: { text: 'Finish or release your held ' + DROPS[c.cur].name + ' first.', ttl: 4 } }); return; }
+    let patch = { back: from, soldId: id };
+    let soldOut = c.soldOut, hold = c.hold;
+    if (c.cur !== id) {
+      const lv = Object.assign({}, c.lv);
+      lv[c.cur] = this.snap(c);
+      const nx = lv[id];
+      delete lv[id];
+      patch = Object.assign(patch, nx, { bidMsg: '', chat: this.seedChat(c.settings.mode), chatDraft: '', ctr: { val: nx.units, prev: nx.units, n: 0 }, cur: id, lv, sheet: null, hold: null, size: null, pay: 'idle' });
+      applyDrop(id);
+      soldOut = nx.soldOut; hold = null;
+    }
+    patch.screen = soldOut && !hold ? 'sold' : 'live';
+    this.setState(patch);
+  }
+  renderVals() {
+    const s = this.state, st = s.settings;
+    applyDrop(s.cur);
+    const D = DROPS[s.cur], P = PRODUCTS[D.kind];
+    const auction = st.mode === 'auction', bidMode = st.mode === 'bid', md = st.mode;
+    const sheet = s.sheet;
+    const obJ = DROPS.jacket, obSteps = Math.round((obJ.start - obJ.floor) / obJ.step), obK = this.clock % (obSteps + 1);
+    const cur = s.price;
+    const prog = auction ? Math.min(1, Math.max(0, (START - cur) / (START - FLOOR))) : 0;
+    const left = s.units + (s.hold ? 1 : 0);
+    const low = s.total > 0 && left / s.total <= 0.2;
+    const live = s.screen === 'live';
+    const seg = (key, title, opts) => ({ title, opts: opts.map((o) => ({ label: o[1], pick: () => this.setSetting(key, o[0]), bg: st[key] === o[0] ? '#141414' : '#FFFFFF', fg: st[key] === o[0] ? '#FFFFFF' : '#141414' })) });
+    const ob = [
+      { t: 'Limited pieces. Live prices.', sub: 'Every FamDrop is a small run, shown live by a host. When it is gone, it is gone.' },
+      md === 'fixed' ? { t: 'Same price for everyone', sub: "Every piece costs the same while the drop lasts. Claim before they're gone." } : md === 'bid' ? { t: 'Name your price', sub: 'Bid at or above the current price to win a piece. You pay what you bid.' } : { t: 'The price keeps falling', sub: 'Wait for a lower price, or claim now. Pieces can sell out before it reaches the floor.' },
+      md === 'fixed' ? { t: 'Claim it, we hold it', sub: 'Tap claim and your piece is held for 60 seconds. Pick a size and pay.' } : { t: 'Claim it, lock the price', sub: 'Tap claim and that price is yours for 60 seconds. Pick a size and pay.' }
+    ];
+    const range = (arr) => (arr.length ? '₹' + inr(Math.min.apply(null, arr)) + ' to ₹' + inr(Math.max.apply(null, arr)) : '');
+    const paid = s.paid;
+    const rate = this.goingRate(Math.max(0, s.units), s.total), bidBelow = bidMode && !s.hold && s.bid < rate;
+    const claimOff = !live || s.soldOut || (s.units <= 0 && !s.hold);
+    const stat = (id) => {
+      const d = DROPS[id], o = id === s.cur ? { units: left, rateUnits: s.units, total: s.total, price: s.price, soldOut: s.soldOut, soldAt: s.soldAt, claims: s.claims } : Object.assign({ rateUnits: s.lv[id].units }, s.lv[id]);
+      return { d, o, amount: bidMode ? this.rateFor(d, o.rateUnits, o.total) : auction ? o.price : d.fixed, label: bidMode ? 'Current price' : auction ? 'Now' : 'Fixed price', soldOut: o.soldOut };
+    };
+    const liveStats = LIVE_IDS.map((id) => Object.assign({ id }, stat(id)));
+    const liveOn = liveStats.filter((x) => !x.soldOut), liveOver = liveStats.filter((x) => x.soldOut);
+    const soonLine = (d) => md === 'fixed' ? d.total + ' pieces · ₹' + inr(d.fixed) + ' fixed' : md === 'bid' ? d.total + ' pieces · bids from ₹' + inr(d.floor) : d.total + ' pieces · ₹' + inr(d.start) + ' down to ₹' + inr(d.floor);
+    const remBtn = (id) => ({ bg: s.rem[id] ? 'transparent' : 'var(--fam-orange-cta)', fg: s.rem[id] ? 'var(--fg-1)' : '#101010', label: s.rem[id] ? 'Reminder set' : 'Remind me' });
+    const toggleRem = (id) => { const r = Object.assign({}, this.state.rem); r[id] = !r[id]; this.setState({ rem: r }); };
+    const viewersFor = (id) => { const v = id === s.cur ? s.viewers : Math.round(s.viewers * 0.62); return v >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(v); };
+    const soldInfo = (id) => {
+      const d = DROPS[id];
+      if (d.status === 'ended') return { total: d.total, soldIn: d.soldIn, range: d.range };
+      const o = id === s.cur ? { total: s.total, soldAt: s.soldAt, claims: s.claims } : (s.lv[id] || { total: 0, soldAt: 0, claims: [] });
+      return { total: o.total, soldIn: mmss(o.soldAt), range: o.claims.length ? range(o.claims) : '₹' + inr(d.floor) + ' to ₹' + inr(d.start) };
+    };
+    const si = soldInfo(s.soldId), sd = DROPS[s.soldId];
+    const ol = liveStats.find((x) => x.id !== s.soldId && !x.soldOut);
+    const nxId = SOON_IDS[0], nx = DROPS[nxId], nxR = remBtn(nxId);
+    const det = DROPS[s.detailId], detSecs = s.soon[s.detailId], detR = remBtn(s.detailId);
+    const infoKind = s.screen === 'detail' ? det.kind : D.kind, IP = PRODUCTS[infoKind];
+    const endedList = liveOver.map((x) => ({ id: x.id, name: x.d.name, kind: x.d.kind, line: 'Sold out in ' + mmss(x.o.soldAt) + ' · ' + (x.o.claims.length ? range(x.o.claims) : '') })).concat(ENDED_IDS.map((id) => ({ id, name: DROPS[id].name, kind: DROPS[id].kind, line: 'Sold out in ' + DROPS[id].soldIn + ' · ' + DROPS[id].range })));
+    const cv = String(s.ctr.val), pv = String(s.ctr.prev).slice(-cv.length).padStart(cv.length, ' ');
+    const ctrDigits = cv.split('').map((ch, i) => { const ch2 = ch !== pv[i] && s.ctr.n > 0; const ab = s.ctr.n % 2 ? 'A' : 'B'; return { cur: ch, prev: pv[i], inAnim: ch2 ? 'rollIn' + ab : 'none', outAnim: ch2 ? 'rollOut' + ab : 'none', outOp: ch2 ? '1' : '0' }; });
+    const ctrLow = s.ctr.val <= Math.max(3, Math.round(s.total * 0.15));
+    return {
+      showOb: s.screen === 'ob', showDrops: s.screen === 'drops', showDetail: s.screen === 'detail', showLive: live,
+      showSold: s.screen === 'sold', showDone: s.screen === 'done', showOrders: s.screen === 'orders',
+      startTxt: inr(START), floorTxt: inr(FLOOR),
+      obTrack: md === 'auction', obSym: md === 'fixed' ? '' : '₹', obPrice: md === 'fixed' ? 'Fixed' : md === 'bid' ? '799 – ₹1,299' : inr(obJ.start - obJ.step * obK), obPriceSize: md === 'auction' ? '72px' : md === 'bid' ? '44px' : '64px', obFill: (obK / obSteps * 100).toFixed(1) + '%',
+      homeNote: md === 'fixed' ? 'Limited pieces, shown live. One fixed price while they last.' : md === 'bid' ? 'Limited pieces, shown live. Bid to win yours.' : 'Limited pieces, shown live. The price drops on a timer.',
+      ob1: s.ob === 0, ob2: s.ob === 1, ob3: s.ob === 2, obTitle: ob[s.ob].t, obSub: ob[s.ob].sub, obCta: s.ob === 2 ? 'See the drops' : 'Next',
+      obDots: ob.map((o, i) => ({ w: i === s.ob ? '20px' : '6px', c: i === s.ob ? '#F5F5F5' : '#4A474A' })),
+      obNext: () => { if (this.state.ob < 2) this.setState({ ob: this.state.ob + 1 }); else this.setState({ screen: 'drops', ob: 0, seenOb: true }); },
+      obSkip: () => this.setState({ screen: 'drops', ob: 0, seenOb: true }),
+      replayOb: () => this.setState({ screen: 'ob', ob: 0, sheet: null }),
+      goBack: () => this.setState({ screen: this.state.back || 'drops' }),
+      hasLive: liveOn.length > 0, liveCount: liveOn.length, noLive: liveOn.length === 0, nextStart: startText(nx, s.soon[nxId]).replace('Starts ', ''),
+      hasNote: !!s.note, noteText: s.note ? s.note.text : '',
+      heldBanner: !!s.hold && s.screen === 'drops', heldName: D.name, heldPrice: s.hold ? inr(s.hold.price) : '', heldLeft: s.hold ? mmss(s.hold.left) : '',
+      resumeHold: () => this.enterLive(this.state.cur, 'drops'),
+      liveCards: liveOn.map((x) => ({ name: x.d.name, kind: x.d.kind, glow: x.d.glow, viewers: viewersFor(x.id), priceLabel: x.label, amount: inr(x.amount), left: x.o.units, leftColor: x.o.units / x.o.total <= 0.2 ? 'var(--red)' : 'var(--fg-1)', join: () => this.enterLive(x.id, 'drops') })),
+      soonCount: SOON_IDS.length,
+      soonCards: SOON_IDS.map((id) => { const r = remBtn(id); return { name: DROPS[id].name, kind: DROPS[id].kind, startText: startText(DROPS[id], s.soon[id]), line: soonLine(DROPS[id]), remindBg: r.bg, remindFg: r.fg, remindLabel: r.label, remind: () => toggleRem(id), details: () => this.setState({ screen: 'detail', detailId: id, back: 'drops' }) }; }),
+      endedCount: endedList.length,
+      endedRows: endedList.map((e) => ({ name: e.name, kind: e.kind, line: e.line, open: () => this.setState({ screen: 'sold', soldId: e.id, back: 'drops' }) })),
+      detKind: det.kind, detName: det.name, detBig: detSecs <= 86400 ? hms(detSecs) : det.when, detUntil: detSecs <= 86400 ? 'until the drop goes live, ' + det.when : 'until the drop goes live',
+      detRemind: () => toggleRem(s.detailId), detRemindBg: detR.bg, detRemindFg: detR.fg, detRemindLabel: detR.label,
+      detailRows: md === 'fixed' ? [{ k: 'Price', v: '₹' + inr(det.fixed) }, { k: 'Pieces', v: det.total + ' only' }] : md === 'bid' ? [{ k: 'Lowest bid', v: '₹' + inr(det.floor) }, { k: 'Highest bid', v: '₹' + inr(det.start) }, { k: 'Pieces', v: det.total + ' only' }] : [{ k: 'Starts at', v: '₹' + inr(det.start) }, { k: 'Floor price', v: '₹' + inr(det.floor) }, { k: 'Pieces', v: det.total + ' only' }],
+      detailNote: md === 'fixed' ? "One price for every piece. It won't change while the drop is live. Claim and we hold your piece for 60 seconds while you pick a size and pay." : md === 'bid' ? 'Once live, bid any price in the range. A bid at or above the current price wins, and you pay what you bid. Winning holds your piece for 60 seconds.' : 'The price drops in steps on a timer while the drop is live. Claim at any step and that price is locked for you for 60 seconds. Pieces can sell out before the floor.',
+      curName: D.name, curKind: D.kind, hostName: D.host, hostI: D.hostI, hostXf: D.xf,
+      viewersTxt: s.viewers >= 1000 ? (s.viewers / 1000).toFixed(1) + 'K' : String(s.viewers),
+      priceTxt: inr(bidMode ? rate : cur), isAuction: auction, isFixed: st.mode === 'fixed', isBid: bidMode && !s.hold, holder: !!s.hold && !s.sheet && live, holderLabel: bidMode ? 'Your winning bid' : st.mode === 'fixed' ? 'Your piece is held' : 'Your locked price',
+      lockTitle: st.mode === 'fixed' ? 'Your piece is held' : bidMode ? 'Bid won at ₹' + (s.hold ? inr(s.hold.price) : '') : 'Locked at ₹' + (s.hold ? inr(s.hold.price) : ''),
+      priceRowLabel: st.mode === 'fixed' ? 'Price' : bidMode ? 'Your bid' : 'Locked price',
+      markerLeft: 'calc(' + (prog * 100).toFixed(1) + '% - ' + (prog * 18).toFixed(1) + 'px)', fillW: (prog * 100).toFixed(1) + '%',
+      showBigPrice: !bidMode, isBidMode: bidMode,
+      bidBoxLabel: s.hold ? 'Your winning bid' : 'Your bid', bidBoxVal: s.hold ? inr(s.hold.price) : inr(s.bid),
+      bidBoxBd: bidBelow ? 'var(--fam-orange-cta)' : 'var(--surf-stroke)', bidBoxBg: bidBelow ? 'rgba(255,173,0,.12)' : 'rgba(255,255,255,.04)',
+      bidNote: s.hold ? 'Locked for you' : s.bidMsg === 'checking' ? 'Checking…' : s.bidMsg === 'moved' ? 'Price moved. Update' : bidBelow ? '₹' + inr(rate - s.bid) + ' short' : 'Wins at this price',
+      stockText: s.units <= 0 && s.hold ? 'Last piece is held' : '',
+      ctrDigits, ctrColor: ctrLow ? 'var(--red)' : 'var(--fg-1)', ctrBorder: ctrLow ? 'var(--red)' : 'var(--surf-stroke)', ctrLabel: s.units <= 0 && s.hold ? 'held' : 'left', ctrAria: s.ctr.val + ' pieces left',
+      hasToast: !!s.toast && live, toastText: s.toast ? s.toast.text : '',
+      slots: s.slots,
+      react: () => { const i = this.slotN++ % 6; const slots = this.state.slots.map((x, k) => (k === i ? { x: Math.round(Math.random() * 22) + 'px', disp: 'block', anim: x.anim === 'fa' ? 'fb' : 'fa', ttl: 2 } : x)); this.setState({ slots }); },
+      claimDisabled: claimOff || bidBelow,
+      claimLabel: s.hold && !s.sheet ? 'Continue to pay' : claimOff && live ? 'Sold out' : s.bidMsg === 'checking' ? 'Checking your bid…' : bidMode ? 'Place bid ₹' + inr(s.bid) : 'Claim at ₹' + inr(cur),
+      claimBg: claimOff || bidBelow ? 'rgba(255,255,255,.25)' : 'var(--fam-orange-cta)', claimFg: claimOff || bidBelow ? 'rgba(255,255,255,.6)' : '#101010', claimShadow: claimOff || bidBelow ? 'none' : 'var(--shadow-cta)',
+      claim: () => {
+        const c = this.state;
+        applyDrop(c.cur);
+        if (c.hold && !c.sheet && c.pay !== 'processing') { this.setState({ sheet: c.size ? 'pay' : 'size' }); return; }
+        if (c.hold || c.soldOut || c.units <= 0 || c.bidMsg === 'checking') return;
+        if (c.settings.mode === 'bid') { this.placeBid(); return; }
+        this.setState({ hold: { price: c.price, left: HOLD_SECS }, units: c.units - 1, sheet: 'size', size: null, pay: 'idle' });
+      },
+      bidDown: () => this.setState({ bid: Math.max(FLOOR, this.state.bid - 10), bidMsg: '' }),
+      bidUp: () => this.setState({ bid: Math.min(START, this.state.bid + 10), bidMsg: '' }),
+      bidSlide: (e) => this.setState({ bid: Math.min(START, Math.max(FLOOR, Number(e.target.value))), bidMsg: '' }),
+      raiseBid: () => this.setState({ bid: this.goingRate(this.state.units, this.state.total), bidMsg: '' }),
+      bidVal: s.bid, bidMin: FLOOR, bidMax: START,
+      bidRaise: bidBelow, matchLabel: 'Match current price ₹' + inr(rate),
+      bidNumColor: bidBelow ? 'var(--fam-orange-soft)' : 'var(--fg-1)',
+      bidColor: bidBelow || s.bidMsg === 'moved' ? 'var(--fam-orange-soft)' : 'var(--fg-dim)',
+      bidHint: s.bidMsg === 'checking' ? 'Checking your bid…' : s.bidMsg === 'moved' ? 'The price moved to ₹' + inr(rate) + ' while you were bidding. Update your bid to place it.' : bidBelow ? 'Your bid is ₹' + inr(rate - s.bid) + ' below the current price. Bid ₹' + inr(rate) + ' or more to place it.' : 'You are at or above the current price. You pay exactly what you bid.' + (s.claims.length ? ' Recent winning bids ₹' + inr(Math.min.apply(null, s.claims.slice(-6))) + ' to ₹' + inr(Math.max.apply(null, s.claims.slice(-6))) + '.' : ''),
+      chatRows: s.chat.slice(-4).map((m) => ({ name: m.name, text: m.text, bg: m.kind === 'me' ? 'rgba(250,166,41,.35)' : m.kind === 'sys' ? 'rgba(53,208,127,.28)' : 'rgba(0,0,0,.5)', nameColor: m.kind === 'sys' ? 'var(--green-soft)' : 'var(--fam-orange-soft)', textColor: '#fff' })),
+      chatDraft: s.chatDraft,
+      chatType: (e) => this.setState({ chatDraft: e.target.value }),
+      chatSend: () => { const c = this.state, txt = (c.chatDraft || '').trim(); if (!txt) return; this.setState({ chat: c.chat.concat([{ id: 'me-' + Date.now(), name: 'You', text: txt, kind: 'me' }]).slice(-6), chatDraft: '' }); },
+      lockCaption: bidMode ? 'Winning bid held for 60 sec' : st.mode === 'fixed' ? 'Claim and we hold it for 60 sec' : 'Price locks for 60 seconds',
+      expiredNote: bidMode ? 'The 60 seconds are up, so we released your piece for someone else. Your bid is still set. Place it again, or change it first.' : "The 60 seconds are up, so we released your piece for someone else. It's still live. Claim again" + (st.mode === 'fixed' ? ' at the same price.' : " at today's price, shown below."),
+      openInfo: () => this.setState({ sheet: 'info' }),
+      prod: { name: IP.name, tag: IP.tag, about: IP.about, facts: IP.facts, model: IP.model, sections: IP.sections },
+      sizeCols: IP.head.length, sizeHead: IP.head.map((h, i) => (i ? h + (s.unitCm ? ' cm' : ' in') : h)),
+      sizeRows: IP.rows.map((r) => ({ cells: r.map((v, i) => (i && s.unitCm ? String(Math.round(v * 2.54)) : String(v))) })),
+      inOn: !s.unitCm, cmOn: !!s.unitCm, inBg: s.unitCm ? 'transparent' : '#181818', inFg: s.unitCm ? '#181818' : '#FFFFFF', cmBg: s.unitCm ? '#181818' : 'transparent', cmFg: s.unitCm ? '#FFFFFF' : '#181818',
+      unitIn: () => this.setState({ unitCm: false }), unitCm: () => this.setState({ unitCm: true }),
+      showSheet: !!sheet && (sheet === 'info' || (live && (sheet === 'expired' || !!s.hold))),
+      sheetSize: sheet === 'size', sheetPay: sheet === 'pay', sheetInfo: sheet === 'info', sheetExpired: sheet === 'expired',
+      closeSheet: () => this.setState({ sheet: null }),
+      releaseHold: () => { const c = this.state; if (c.hold && c.pay !== 'processing') { const ss = c.size ? Object.assign({}, c.sizeStock, { [c.size]: c.sizeStock[c.size] + 1 }) : c.sizeStock; this.setState({ hold: null, units: c.units + 1, sheet: null, pay: 'idle', size: null, sizeStock: ss }); } },
+      holdPriceTxt: s.hold ? inr(s.hold.price) : '', holdText: s.hold ? mmss(s.hold.left) : '', holdPct: s.hold ? Math.round((s.hold.left / HOLD_SECS) * 100) + '%' : '0%',
+      lockNote: bidMode ? 'Your bid won. Your piece is held at ₹' + (s.hold ? inr(s.hold.price) : '') + '.' : auction ? 'The price keeps falling for others. Yours stays ₹' + (s.hold ? inr(s.hold.price) : '') + '.' : 'Pick a size and pay before the timer ends.',
+      sizeGridCols: D.sizes.length,
+      sizeOpts: D.sizes.map((z) => { const n = s.sizeStock[z] || 0, sel = s.size === z, off = n <= 0 && !sel; return { label: z, note: sel ? 'Reserved' : off ? 'Gone' : n + ' left', off, op: off ? 0.35 : 1, bg: sel ? '#181818' : 'transparent', fg: sel ? '#FFFFFF' : '#181818', border: sel ? '#181818' : '#C9C9C9', pick: () => { const c = this.state; if (off || c.size === z || !c.hold) return; const ss = Object.assign({}, c.sizeStock); if (c.size) ss[c.size] += 1; ss[z] -= 1; this.setState({ size: z, sizeStock: ss }); } }; }),
+      sizeNextOff: !s.size, sizeNextBg: s.size ? 'var(--fam-orange-cta)' : '#CFCFCF', sizeNextFg: s.size ? '#101010' : '#777777',
+      sizeNext: () => { if (this.state.size) this.setState({ sheet: 'pay' }); },
+      size: s.size || '', addrOpts: ADDRS.map((a, i) => ({ text: a, on: s.addr === i, bd: s.addr === i ? '#181818' : '#C9C9C9', fill: s.addr === i ? '#181818' : 'transparent', pick: () => this.setState({ addr: i }) })),
+      payFailed: s.pay === 'failed', payBusy: s.pay === 'processing', payIdle: s.pay !== 'processing',
+      payBg: s.pay === 'processing' ? '#232323' : 'var(--fam-orange-cta)', payLabel: (s.pay === 'failed' ? 'Try again · ₹' : 'Pay ₹') + (s.hold ? inr(s.hold.price) : ''),
+      payNow: () => {
+        const c = this.state;
+        if (!c.hold || c.pay === 'processing') return;
+        this.setState({ pay: 'processing' });
+        setTimeout(() => {
+          const d = this.state;
+          if (!d.hold) return;
+          if (d.settings.outcome === 'fail') { this.setState({ pay: 'failed' }); return; }
+          const prior = d.claims.slice();
+          const claims = prior.concat([d.hold.price]);
+          this.setState({
+            claims, hold: null, sheet: null, pay: 'idle', screen: 'done', shared: false,
+            size: null,
+            paid: { id: d.cur, price: d.hold.price, size: d.size, edition: claims.length, others: prior },
+            orders: [{ name: DROPS[d.cur].name, g: DROPS[d.cur].kind, edition: claims.length, total: d.total, price: d.hold.price, size: d.size, date: 'Today', status: 0, eta: 'Arrives in 4 to 6 days', ret: '7-day returns with free pickup' }].concat(d.orders)
+          });
+        }, 1500);
+      },
+      edition: paid ? paid.edition : '', total: s.total, paidSize: paid ? paid.size : '', paidTxt: paid ? inr(paid.price) : '',
+      doneName: paid ? DROPS[paid.id].name : '', doneKind: paid ? DROPS[paid.id].kind : 'jacket',
+      savedLine: paid ? (bidMode ? 'Your bid won at ₹' + inr(paid.price) : auction && paid.price < DROPS[paid.id].start ? '₹' + inr(DROPS[paid.id].start - paid.price) + ' below the ₹' + inr(DROPS[paid.id].start) + ' starting price' : 'Locked at the fixed price') : '',
+      showRange: st.others === 'B' && st.mode !== 'fixed', othersLine: paid && paid.others.length ? 'Others paid ' + range(paid.others) : '',
+      share: () => this.openShare({ name: paid ? DROPS[paid.id].name : D.name, g: paid ? DROPS[paid.id].kind : D.kind, edition: paid ? paid.edition : 1, total: s.total, price: paid ? paid.price : 0 }), shareLabel: 'Share your edition',
+      goOrders: () => this.setState({ screen: 'orders', sheet: null }),
+      goDrops: () => this.setState({ screen: 'drops' }),
+      orderCount: s.orders.length ? '· ' + s.orders.length : '',
+      ordersEmpty: s.orders.length === 0,
+      orderRows: s.orders.map((o) => ({
+        name: o.name, sub: '#' + o.edition + ' of ' + o.total + ' · Size ' + o.size, price: inr(o.price), date: o.date, g: o.g,
+        steps: [0, 1, 2, 3].map((i) => ({ bg: i <= o.status ? (o.status === 3 ? 'var(--green-soft)' : 'var(--fam-orange-cta)') : 'rgba(255,255,255,.14)' })),
+        status: ['Order placed', 'Packed', 'Shipped', 'Delivered'][o.status], statusColor: o.status === 3 ? 'var(--green-soft)' : 'var(--fam-orange-soft)', eta: o.eta, returnNote: o.ret,
+        share: () => this.openShare({ name: o.name, g: o.g, edition: o.edition, total: o.total, price: o.price })
+      })),
+      showShare: s.shareOpen && !!s.shareItem,
+      sh: (() => { const it = s.shareItem || { name: '', g: 'jacket', edition: 0, total: 0, price: 0 }, sp = s.shareShowPrice, nw = DROPS.pants.when; return { g: it.g, name: it.name, edition: it.edition, total: it.total,
+        priceLine: sp ? 'Copped at ₹' + inr(it.price) : 'Copped it live on Fam', nextDrop: nw,
+        linkTitle: it.name + ' · #' + it.edition + ' of ' + it.total, linkDesc: sp ? 'Claimed live for ₹' + inr(it.price) + '. Only ' + it.total + ' exist.' : 'Claimed live. Only ' + it.total + ' exist.',
+        msg: 'Just got #' + it.edition + ' of ' + it.total + (sp ? ' for ₹' + inr(it.price) : '') + ' 🔥 Next live drop is ' + nw + '. Join me on Fam.', time: '12:40 PM' }; })(),
+      closeShare: () => this.setState({ shareOpen: false }),
+      storyTab: s.shareTab === 'story', msgTab: s.shareTab === 'msg',
+      storyBg: s.shareTab === 'story' ? 'var(--fg-2)' : 'transparent', storyFg: s.shareTab === 'story' ? '#101010' : 'var(--fg-1)',
+      msgBg: s.shareTab === 'msg' ? 'var(--fg-2)' : 'transparent', msgFg: s.shareTab === 'msg' ? '#101010' : 'var(--fg-1)',
+      tabStory: () => this.setState({ shareTab: 'story' }), tabMsg: () => this.setState({ shareTab: 'msg' }),
+      sharePriceOn: s.shareShowPrice, pricePill: s.shareShowPrice ? 'Showing the price I paid' : 'Price hidden', priceBd: s.shareShowPrice ? 'var(--fam-orange-cta)' : 'var(--surf-stroke)', priceBg: s.shareShowPrice ? 'rgba(255,173,0,.14)' : 'transparent', priceFg: s.shareShowPrice ? 'var(--fam-orange-soft)' : 'var(--fg-1)',
+      togglePrice: () => this.setState({ shareShowPrice: !this.state.shareShowPrice }),
+      doShare: () => this.setState({ shareDone: true }), shareBtn: s.shareDone ? 'Shared ✓' : 'Share',
+      copyLink: () => this.setState({ shareCopied: true }), copyLabel: s.shareCopied ? 'Link copied' : 'Copy link',
+      soldKind: sd.kind, soldName: sd.name, soldIn: si.soldIn, soldTotal: si.total, soldRange: si.range,
+      hasOtherLive: !!ol, olKind: ol ? ol.d.kind : 'cap', olName: ol ? ol.d.name : '', olLeft: ol ? ol.o.units : 0, olJoin: () => { if (ol) this.enterLive(ol.id, 'drops'); },
+      hasNext: true, nxKind: nx.kind, nxName: nx.name, nxStart: startText(nx, s.soon[nxId]), nxLabel: nxR.label, nxBg: s.rem[nxId] ? 'transparent' : 'var(--fam-orange-cta)', nxFg: s.rem[nxId] ? 'var(--fg-1)' : '#101010', nxBd: s.rem[nxId] ? 'var(--surf-stroke)' : 'var(--fam-orange-cta)', nxRemind: () => toggleRem(nxId),
+      groups: [
+        seg('speed', 'Price drop speed', [['slow', 'Slow 20s'], ['normal', 'Normal 10s'], ['fast', 'Fast 4s']]),
+        seg('units', 'Starting units (jacket)', [[10, '10'], [25, '25'], [50, '50']]),
+        seg('demand', 'Demand from other buyers', [['low', 'Low'], ['high', 'High']]),
+        seg('mode', 'Pricing', [['auction', 'Falling price'], ['fixed', 'Fixed price'], ['bid', 'Bid']]),
+        seg('others', 'After buying', [['A', 'Own price only'], ['B', 'Show price range']]),
+        seg('outcome', 'UPI payment', [['success', 'Succeeds'], ['fail', 'Fails']])
+      ],
+      jumpSold: () => { const c = this.state; this.setState({ units: 0, sizeStock: Object.keys(c.sizeStock).reduce((a, k) => { a[k] = 0; return a; }, {}), claims: c.claims.concat(new Array(c.units).fill(c.price)) }); },
+      reset: () => { this.logs = []; this.clock = 0; this.setState(this.initial()); }
+    };
+  }
+}
+
+
+(function(){
+const TPL=document.getElementById('tpl').content;
+const VOID=new Set(['input','img','br','hr','meta','link','source','wbr']);
+const esc=(s)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const escA=(s)=>esc(s).replace(/"/g,'&quot;');
+const look=(sc,path)=>{let v=sc;for(const k of path.trim().split('.')){if(v==null)return undefined;v=v[k]}return v};
+const HOLE=/\{\{\s*([\w.]+)\s*\}\}/g;
+const sub=(str,sc,att)=>str.replace(HOLE,(m,p)=>{const v=look(sc,p);return v==null||v===false&&!att?'':(att?escA(v):esc(v))});
+let handlers=[];
+function ser(node,sc){
+  if(node.nodeType===3){const p=node.parentNode&&node.parentNode.nodeName.toLowerCase();return p==='style'?node.nodeValue:sub(node.nodeValue,sc,false)}
+  if(node.nodeType!==1)return '';
+  const tag=node.nodeName.toLowerCase();
+  if(tag==='sc-if'){const v=look(sc,(node.getAttribute('value')||'').replace(/[{}\s]/g,''));return v?kids(node,sc):''}
+  if(tag==='sc-for'){const list=look(sc,(node.getAttribute('list')||'').replace(/[{}\s]/g,''))||[];const as=node.getAttribute('as');let o='';list.forEach((it)=>{o+=kids(node,Object.assign({},sc,{[as]:it}))});return o}
+  let a='';
+  for(const at of node.getAttributeNames()){
+    const val=node.getAttribute(at);
+    if(/^on(click|input|change)$/i.test(at)){const m=val.match(/^\{\{\s*([\w.]+)\s*\}\}$/);const fn=m&&look(sc,m[1]);if(typeof fn==='function'){handlers.push(fn);a+=' data-h-'+at.slice(2).toLowerCase()+'="'+(handlers.length-1)+'"'}continue}
+    if(at==='disabled'){const m=val.match(/^\{\{\s*([\w.]+)\s*\}\}$/);if(m){if(look(sc,m[1]))a+=' disabled';continue}}
+    if(at==='hint-placeholder-val'||at==='hint-placeholder-count')continue;
+    a+=' '+at+'="'+sub(val,sc,true)+'"';
+  }
+  if(VOID.has(tag))return '<'+tag+a+'>';
+  return '<'+tag+a+'>'+kids(node,sc)+'</'+tag+'>';
+}
+function kids(n,sc){let o='';n.childNodes.forEach((c)=>{o+=ser(c,sc)});return o}
+function patchKids(a,b){
+  const ac=[...a.childNodes],bc=[...b.childNodes];
+  bc.forEach((n,i)=>{if(i>=ac.length)a.appendChild(n);else patch(ac[i],n,a)});
+  for(let i=ac.length-1;i>=bc.length;i--)a.removeChild(ac[i]);
+}
+function patch(a,b,parent){
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){parent.replaceChild(b,a);return}
+  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  for(const at of a.getAttributeNames())if(!b.hasAttribute(at))a.removeAttribute(at);
+  for(const at of b.getAttributeNames()){const v=b.getAttribute(at);if(a.getAttribute(at)!==v)a.setAttribute(at,v)}
+  if(a.nodeName==='INPUT'){const v=b.getAttribute('value')||'';if(a.value!==v&&!(a===document.activeElement&&a.type==='text'))a.value=v}
+  patchKids(a,b);
+}
+const root=document.getElementById('root');
+const comp=new Component({});
+window.__render=function(){
+  handlers=[];
+  const html=kids(TPL,Object.assign({},comp.renderVals()));
+  const t=document.createElement('template');t.innerHTML=html;
+  patchKids(root,t.content);
+};
+['click','input','change'].forEach((ev)=>document.addEventListener(ev,(e)=>{
+  const el=e.target.closest&&e.target.closest('[data-h-'+ev+']');if(!el)return;
+  const fn=handlers[+el.getAttribute('data-h-'+ev)];if(fn)fn(e);
+}));
+window.__render();
+comp.componentDidMount&&comp.componentDidMount();
+function fit(){const st=document.getElementById('root');const h=window.innerHeight;st.style.zoom=Math.min(1,h/ST_H)}
+window.addEventListener('resize',fit);fit();
+})();
+
+</script>
+</body>
+</html>
